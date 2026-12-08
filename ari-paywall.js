@@ -9,7 +9,7 @@
       https://learnwithari.co.uk/welcome.html?key=<unlockKey>
    Rehearse it before going live by adding ?paywall=test to any machine URL,
    or ?paywall=test&wall=1 to see the wall straight away. In test mode the
-   buttons open Stripe's sandbox checkout (testMonthlyLink, testLifetimeLink),
+   button opens Stripe's sandbox checkout (testMonthlyLink),
    which takes the test card 4242 4242 4242 4242 and no real money.
 
    This is not real access control. The key lives in this file, so anyone
@@ -21,18 +21,14 @@
 
   var CONFIG = {
     monthlyLink: 'https://buy.stripe.com/6oUaEZ2Dr7SG79vaYN4gg01',   // Stripe Payment Link: £5 a month
-    lifetimeLink: 'https://buy.stripe.com/6oU7sN5PDeh42Tf8QF4gg00',  // Stripe Payment Link: £49 once, capped at 50 in Stripe
     testMonthlyLink: 'https://buy.stripe.com/test_cNidRbdhz7yc5GBa8Yfbq02',    // sandbox only
-    testLifetimeLink: 'https://buy.stripe.com/test_eVqaEZ0uN4m08SN6WMfbq03',   // sandbox only
     monthlyPrice: '£5',
-    lifetimePrice: '£49',
-    lifetimeCap: 50,
     freeMachines: 3,
     unlockKey: 'ari-founding-2026'
   };
 
-  // Machines that count towards the free allowance. The jet engine is the
-  // home page and always stays free. `topic` is the matching topic in the
+  // Machines that count towards the free allowance. The jet engine
+  // (/jet.html) is not metered and always stays free. `topic` is the matching topic in the
   // national curriculum for science in England.
   var MACHINES = {
     drone:   { name: 'the drone',        topic: 'Year 5 · Forces' },
@@ -55,11 +51,11 @@
   var params = new URLSearchParams(window.location.search);
   var testMode = params.get('paywall') === 'test';
   var forceWall = testMode && params.get('wall') === '1';
-  var configured = !!(CONFIG.monthlyLink && CONFIG.lifetimeLink);
+  var configured = !!CONFIG.monthlyLink;
   // The links the buttons use: sandbox ones in test mode, the real ones otherwise.
   var LINKS = testMode
-    ? { monthly: CONFIG.testMonthlyLink, lifetime: CONFIG.testLifetimeLink }
-    : { monthly: CONFIG.monthlyLink, lifetime: CONFIG.lifetimeLink };
+    ? { monthly: CONFIG.testMonthlyLink }
+    : { monthly: CONFIG.monthlyLink };
 
   function isMember() { return store.get('ari_member') === '1'; }
 
@@ -156,8 +152,7 @@
         '<p>You have tried your ' + CONFIG.freeMachines + ' free ones. Join to open all <b>' + TOTAL + ' questions</b>, and every new one we add.</p>' +
         '<p>Ari teaches children to <b>ask the right question, test it, and catch a confident answer that is wrong</b>, using the science they meet at school in Years 3 to 6.</p>' +
         '<a class="ariw-opt main" data-plan="monthly" href="' + payLink(LINKS.monthly, id) + '"><strong>' + CONFIG.monthlyPrice + ' a month</strong><span>Cancel any time. 14-day refund.</span></a>' +
-        '<a class="ariw-opt" data-plan="lifetime" href="' + payLink(LINKS.lifetime, id) + '"><strong>' + CONFIG.lifetimePrice + ' once, founding family</strong><span>Pay once, keep Ari for good. First ' + CONFIG.lifetimeCap + ' families only. 14-day refund.</span></a>' +
-        '<div class="ariw-foot"><a href="/join.html">How Ari teaches</a> · <a href="/terms.html">Terms</a> · <a href="/">Back to the jet engine</a></div>' +
+        '<div class="ariw-foot"><a href="/join.html">How Ari teaches</a> · <a href="/terms.html">Terms</a> · <a href="/jet.html">Back to the jet engine</a></div>' +
       '</div>';
 
     var mount = function () {
