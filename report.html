@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ari Tutor – Parent report</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF8F3">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mint: #DDF3EC; --mint-dark: #1F7566; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+    body { font-family: 'Nunito', sans-serif; background: var(--peach-light); color: var(--brown-dark); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+    .logo { font-family: 'Fredoka', sans-serif; font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--brown-dark); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); display: grid; place-items: center; font-size: 18px; }
+    .nav-link { font-weight: 800; font-size: 14px; color: var(--brown-dark); text-decoration: none; border: 2px solid var(--brown-dark); border-radius: 20px; padding: 7px 14px; }
+    .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-dark); }
+    h1 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(28px, 7vw, 40px); line-height: 1.08; color: var(--ink); margin: 6px 0 10px; }
+    h2 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 23px; color: var(--ink); margin: 30px 0 8px; }
+    p { font-size: 16.5px; line-height: 1.5; color: var(--brown-mid); margin-bottom: 10px; }
+    p b, li b { color: var(--ink); }
+    .card { background: #fff; border-radius: 18px; padding: 16px 18px; margin: 10px 0; }
+    .meters { display: grid; gap: 14px; }
+    @media (min-width: 620px) { .meters { grid-template-columns: 1fr 1fr; } }
+    .meter b { display: block; font-size: 15px; color: var(--ink); }
+    .meter .num { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px; color: var(--ink); }
+    .track { height: 12px; border-radius: 999px; background: var(--peach-mid); overflow: hidden; margin-top: 6px; }
+    .track i { display: block; height: 100%; background: var(--orange-dark); border-radius: 999px; }
+    .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .dots i { width: 14px; height: 14px; border-radius: 4px; background: var(--peach-mid); }
+    .dots i.on { background: var(--orange-dark); }
+    .status { display: inline-block; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 5px 12px; background: var(--peach-mid); color: var(--ink); }
+    .status.secure { background: var(--mint); color: var(--mint-dark); }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .facts div { background: var(--peach-light); border-radius: 12px; padding: 10px; text-align: center; }
+    .facts strong { display: block; font-family: 'Fredoka', sans-serif; font-size: 24px; color: var(--ink); }
+    .facts span { font-size: 13px; color: var(--brown-mid); }
+    ul { margin: 6px 0 8px 20px; color: var(--brown-mid); font-size: 16px; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--peach-mid); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--brown-mid); }
+    .scroll { overflow-x: auto; }
+    .fine { font-size: 14px; }
+    footer { margin-top: 36px; font-size: 14px; color: var(--brown-mid); }
+    footer a { color: var(--brown-mid); margin-right: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="/"><div class="logo-icon">🦉</div>Ari</a>
+      <a class="nav-link" href="/tutor.html">Start a session</a>
+    </nav>
+    <div class="eyebrow">Parent report · Test version</div>
+    <h1>What your child understood</h1>
+    <p id="lead">Loading…</p>
+    <div id="out"></div>
+    <footer><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></footer>
+  </div>
+<script>
+(function () {
+  'use strict';
+  var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var KEY = get('ari_tutor_key'), FAMILY = get('ari_family'), out = document.getElementById('out'), lead = document.getElementById('lead');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  if (!KEY || !FAMILY) { lead.textContent = 'There is nothing to show on this device yet. Reports appear on the device your child used.'; return; }
+  fetch('/api/tutor/report?family=' + encodeURIComponent(FAMILY), { headers: { 'x-ari-key': KEY } }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.error) { lead.textContent = 'The report could not be loaded.'; return; }
+    var a = d.allowance, done = d.sessions.filter(function (s) { return s.finished; });
+    lead.innerHTML = 'Skill: <b>' + esc(d.objective.title) + '</b> (' + esc(d.objective.curriculum) + '). This page reports what your child could do, not how long they spent.';
+    var dots = ''; for (var i = 0; i < a.capMonth; i++) dots += '<i class="' + (i < a.usedMonth ? 'on' : '') + '"></i>';
+    var h = '<h2>Sessions</h2><div class="card meters">' +
+      '<div class="meter"><b>Today</b><span class="num">' + a.usedToday + ' of ' + a.capDay + '</span> used<div class="track"><i style="width:' + Math.min(100, a.usedToday / a.capDay * 100) + '%"></i></div></div>' +
+      '<div class="meter"><b>This month</b><span class="num">' + Math.max(0, a.capMonth - a.usedMonth) + '</span> of ' + a.capMonth + ' left<div class="dots" role="img" aria-label="' + a.usedMonth + ' of ' + a.capMonth + ' sessions used this month">' + dots + '</div></div></div>' +
+      '<p class="fine">When the sessions run out, your child can carry on in practice mode with the same questions and ready-made hints.</p>';
+    h += '<h2>Each session</h2>';
+    if (!done.length) h += '<div class="card"><p>No finished sessions yet.</p></div>';
+    done.forEach(function (s) {
+      var r = s.result, m = s.summary;
+      h += '<div class="card"><div class="row"><b style="color:var(--ink);font-size:17px">' + esc(s.day) + (s.minutes ? ' · ' + s.minutes + ' min' : '') + (s.practiceMode ? ' · practice mode' : '') + '</b><span class="status ' + r.mastery + '">' + esc(m.status) + '</span></div>' +
+        '<div class="facts"><div><strong>' + r.diagnostic + '/3</strong><span>before teaching</span></div><div><strong>' + r.firstTry + '/' + r.practised + '</strong><span>practice, first try</span></div><div><strong>' + r.check + '/3</strong><span>alone, no hints</span></div></div>' +
+        '<p><b>Help needed.</b> ' + esc(m.help) + ' (Nudges: ' + r.hints[0] + '. Bigger hints: ' + r.hints[1] + '. Worked examples: ' + r.hints[2] + '.)</p>' +
+        (m.top.length ? '<p><b>What tripped them up.</b></p><ul>' + m.top.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p><b>What tripped them up.</b> Nothing this time.</p>') +
+        '<p><b>Try this away from the screen.</b> ' + esc(m.offline) + '</p><p class="fine">' + esc(m.next) + '</p></div>';
+    });
+    var tot = d.sessions.reduce(function (t, s) { return { usd: t.usd + s.cost.usd, n: t.n + (s.finished ? 1 : 0) }; }, { usd: 0, n: 0 });
+    h += '<h2>Running cost</h2><p class="fine">For testing only. Parents will not see this section. Model: ' + esc(d.pricing.model) + ' at $' + d.pricing.inUsdPerMTok + ' in and $' + d.pricing.outUsdPerMTok + ' out per million tokens. Voice uses the browser, so it costs nothing to run.</p><div class="card scroll"><table><thead><tr><th>Session</th><th>AI on</th><th>Turns</th><th>Voice</th><th>AI calls</th><th>Fell back</th><th>Tokens in/out</th><th>Avg ms</th><th>Cost</th></tr></thead><tbody>' +
+      d.sessions.map(function (s) { var c = s.cost; return '<tr><td>' + esc(s.day) + (s.finished ? '' : ' (unfinished)') + '</td><td>' + (s.aiOn ? 'yes' : 'no') + '</td><td>' + c.turns + '</td><td>' + c.voiceTurns + '</td><td>' + c.aiCalls + '</td><td>' + c.fallbacks + '</td><td>' + c.inTokens + ' / ' + c.outTokens + '</td><td>' + (c.avgLatencyMs || '–') + '</td><td>$' + c.usd.toFixed(5) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="fine">Average AI cost per finished session so far: <b>$' + (tot.n ? (tot.usd / tot.n).toFixed(5) : '0.00000') + '</b>' + (d.pricing.usdToGbp ? ' (about ' + (tot.n ? (tot.usd / tot.n * d.pricing.usdToGbp * 100).toFixed(3) : '0') + 'p)' : '') + '.</p>';
+    out.innerHTML = h;
+  }).catch(function () { lead.textContent = 'The report could not be loaded. Check the connection.'; });
+})();
+</script>
+</body>
+</html>

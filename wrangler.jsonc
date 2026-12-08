@@ -1,12 +1,31 @@
 {
-  // Cloudflare Workers static-assets config for learnwithari.co.uk.
-  // html_handling "none" keeps the .html URLs exactly as they were on Vercel,
-  // so the short links in _redirects (/drone -> /drone.html?utm...) don't loop.
+  // Cloudflare Workers config for learnwithari.co.uk.
+  // Static pages are served straight from assets. The Worker script only runs for /api/*
+  // (the Ari Tutor API). html_handling "none" keeps the .html URLs exactly as they were on
+  // Vercel, so the short links in _redirects (/drone -> /drone.html?utm...) don't loop.
   "name": "ari-landing",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     "html_handling": "none",
-    "not_found_handling": "none"
-  }
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ari-tutor", "database_id": "2ecd8539-be0a-4759-9e79-c479b66aa65d" }
+  ],
+  "vars": {
+    // Fair-use allowance. Launch value for CAP_PER_DAY is 1; it is 3 while testing.
+    "CAP_PER_DAY": "3",
+    "CAP_PER_MONTH": "20",
+    "AI_MODEL": "claude-haiku-5-5",
+    // Published API prices on 8 Dec 2026, used only for the cost table in the report.
+    "PRICE_IN_USD_PER_MTOK": "0.10",
+    "PRICE_OUT_USD_PER_MTOK": "0.50",
+    // Rough exchange rate for a pence figure. Leave empty to show dollars only.
+    "USD_TO_GBP": ""
+  },
+  "observability": { "enabled": true }
 }

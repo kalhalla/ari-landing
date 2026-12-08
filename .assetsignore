@@ -8,3 +8,7 @@ node_modules
 .wrangler
 package.json
 package-lock.json
+worker
+tests
+schema.sql
+.dev.vars

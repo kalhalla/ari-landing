@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ari Tutor – Fractions</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF8F3">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mint: #DDF3EC; --mint-dark: #2E8B7A; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+    html, body { height: 100%; }
+    body { font-family: 'Nunito', sans-serif; background: var(--peach-light); color: var(--brown-dark); -webkit-tap-highlight-color: transparent; }
+    .wrap { max-width: 620px; margin: 0 auto; padding: 0 14px 28px; min-height: 100%; display: flex; flex-direction: column; }
+    nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0 8px; }
+    .logo { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--brown-dark); text-decoration: none; }
+    .logo-icon { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); display: grid; place-items: center; font-size: 17px; }
+    .pill { font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-dark); background: #fff; border: 1.5px solid var(--peach-warm); border-radius: 999px; padding: 6px 11px; white-space: nowrap; }
+    .toggle { font: inherit; font-weight: 800; font-size: 13.5px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+    .toggle[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    h1 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(28px, 7vw, 38px); line-height: 1.08; color: var(--ink); margin: 14px 0 10px; }
+    p { font-size: 16.5px; line-height: 1.5; color: var(--brown-mid); margin-bottom: 10px; }
+    p b { color: var(--ink); }
+    .card { background: #fff; border-radius: 20px; padding: 18px; margin: 10px 0; }
+    .btn { font: inherit; font-weight: 800; font-size: 18px; color: #fff; background: var(--orange-dark); border: none; border-radius: 999px; padding: 14px 24px; box-shadow: 0 4px 0 #B9481A; cursor: pointer; min-height: 52px; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    #log { display: grid; gap: 8px; margin: 6px 0 10px; }
+    .msg { max-width: 90%; font-size: 17px; line-height: 1.45; padding: 11px 15px; border-radius: 18px; animation: in .25s ease-out; }
+    .msg.ari { background: var(--peach-mid); color: var(--ink); border-bottom-left-radius: 5px; justify-self: start; }
+    .msg.kid { background: var(--ink); color: #fff; border-bottom-right-radius: 5px; justify-self: end; font-weight: 800; }
+    .msg.ok { background: var(--mint); }
+    @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+    .qcard { background: #fff; border: 2px solid var(--peach-warm); border-radius: 22px; padding: 18px 16px; margin-top: 4px; }
+    .qtext { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: clamp(22px, 5.6vw, 28px); line-height: 1.25; color: var(--ink); }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin: 0 .12em; font-size: .92em; }
+    .frac i { font-style: normal; padding: 0 .18em; }
+    .frac i:first-child { border-bottom: .09em solid currentColor; padding-bottom: .06em; margin-bottom: .06em; }
+    .bar { margin: 12px 0 2px; }
+    .bar .total { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--brown-mid); text-align: center; border: 1.5px solid var(--brown-mid); border-bottom: none; border-radius: 8px 8px 0 0; height: 12px; margin: 0 2px 16px; position: relative; }
+    .bar .total span { position: absolute; left: 50%; top: -11px; transform: translateX(-50%); background: #fff; padding: 0 8px; white-space: nowrap; }
+    .cells { display: grid; gap: 3px; }
+    .cells div { height: 46px; border-radius: 8px; background: var(--peach-light); border: 2px solid var(--peach-warm); display: grid; place-items: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 18px; color: var(--brown-mid); }
+    .cells div.on { background: var(--orange); border-color: var(--orange-dark); color: #fff; }
+    .bar small { display: block; font-size: 13.5px; color: var(--brown-mid); margin-top: 6px; text-align: center; }
+    form { display: flex; gap: 8px; margin-top: 14px; align-items: stretch; }
+    input[type="text"] { flex: 1; min-width: 0; font: inherit; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px; text-align: center; color: var(--ink); background: var(--peach-light); border: 2px solid var(--ink); border-radius: 16px; padding: 8px 10px; min-height: 52px; }
+    .mic { font-size: 22px; width: 54px; border-radius: 16px; border: 2px solid var(--ink); background: #fff; cursor: pointer; }
+    .mic.live { background: #FFE1E1; border-color: #C62828; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { transform: scale(1.06); } }
+    .heard { font-size: 14.5px; color: var(--brown-mid); min-height: 20px; margin-top: 8px; }
+    .foot { margin-top: auto; padding-top: 22px; font-size: 13.5px; color: var(--brown-mid); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .foot a { color: var(--brown-mid); }
+    .result { text-align: center; }
+    .score { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 54px; color: var(--orange-dark); line-height: 1; margin: 6px 0; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .msg, .mic.live { animation: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="/"><div class="logo-icon">🦉</div>Ari</a>
+      <span class="pill" id="pill" hidden></span>
+      <button class="toggle" id="voiceBtn" type="button" aria-pressed="false" hidden>🔈 Ari's voice: off</button>
+    </nav>
+
+    <section id="locked" hidden>
+      <h1>Ari Tutor isn't open yet.</h1>
+      <p>It is in private testing. If you were given a test link, open that link again on this device.</p>
+      <p><a href="/">Back to the home page</a></p>
+    </section>
+
+    <section id="intro" hidden>
+      <h1>Fractions with Ari</h1>
+      <div class="card">
+        <p><b>For the grown-up.</b> This is a test version of Ari Tutor. Ari is an AI, not a person. It teaches one skill today: finding a fraction of an amount.</p>
+        <p>A session takes about fifteen minutes. The questions and marking are done by ordinary software. The AI only words the hints.</p>
+        <p id="voiceNote">Voice is optional. If you turn on the microphone, your browser's own speech service turns speech into text, which may send audio to the browser maker. Ari does not record or keep audio.</p>
+      </div>
+      <button class="btn" id="startBtn" type="button">Start today's session</button>
+      <p id="startErr" role="alert" style="margin-top:12px"></p>
+    </section>
+
+    <section id="lesson" hidden>
+      <div id="log" aria-live="polite"></div>
+      <div class="qcard" id="qcard" hidden>
+        <div class="qtext" id="qtext"></div>
+        <div id="barSlot"></div>
+        <form id="form" autocomplete="off">
+          <input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="Your answer" placeholder="?">
+          <button class="mic" id="micBtn" type="button" aria-label="Say your answer" hidden>🎤</button>
+          <button class="btn" id="checkBtn" type="submit">Check</button>
+        </form>
+        <div class="heard" id="heard" aria-live="polite"></div>
+      </div>
+      <div id="actions" style="margin-top:12px"></div>
+    </section>
+
+    <div class="foot">
+      <span>Ari is an AI tutor. Test version.</span>
+      <a href="/report.html">Parent report</a>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // ---- access: a test key in the link, remembered on this device ----
+  var params = new URLSearchParams(location.search);
+  if (params.get('key')) { store.set('ari_tutor_key', params.get('key')); history.replaceState(null, '', location.pathname); }
+  var KEY = store.get('ari_tutor_key');
+  if (!KEY) { $('locked').hidden = false; return; }
+  var FAMILY = store.get('ari_family');
+  if (!FAMILY) { FAMILY = crypto.randomUUID(); store.set('ari_family', FAMILY); }
+
+  function api(path, body) {
+    return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-ari-key': KEY }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+
+  // ---- voice out: the browser's own speech, so it costs nothing to run ----
+  var NAMES = { 2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['quarter', 'quarters'], 5: ['fifth', 'fifths'], 6: ['sixth', 'sixths'], 7: ['seventh', 'sevenths'], 8: ['eighth', 'eighths'], 9: ['ninth', 'ninths'], 10: ['tenth', 'tenths'], 12: ['twelfth', 'twelfths'] };
+  var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+  function forSpeech(t) {
+    return t.replace(/(\d+)\/(\d+)/g, function (m, a, b) { return NAMES[b] ? NUM[a] + ' ' + NAMES[b][a === '1' ? 0 : 1] : a + ' over ' + b; })
+      .replace(/÷/g, ' divided by ').replace(/×/g, ' times ').replace(/=/g, ' equals ');
+  }
+  var canSpeak = 'speechSynthesis' in window, voiceOn = false, usedVoice = false;
+  function speak(lines) {
+    if (!voiceOn || !canSpeak) return;
+    lines.forEach(function (t) {
+      var u = new SpeechSynthesisUtterance(forSpeech(t)); u.lang = 'en-GB'; u.rate = 0.95;
+      var v = speechSynthesis.getVoices().filter(function (x) { return x.lang === 'en-GB'; })[0]; if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    });
+  }
+  if (canSpeak) {
+    $('voiceBtn').hidden = false;
+    $('voiceBtn').addEventListener('click', function () {
+      voiceOn = !voiceOn; this.setAttribute('aria-pressed', String(voiceOn));
+      this.textContent = voiceOn ? "🔊 Ari's voice: on" : "🔈 Ari's voice: off";
+      if (!voiceOn) speechSynthesis.cancel(); else speak(['Hello. I will read things out for you.']);
+    });
+  }
+
+  // ---- voice in: say the answer; the child still presses Check ----
+  var WORDS = { zero: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  function heardNumber(t) {
+    var d = t.replace(/,/g, '').match(/\d+/); if (d) return d[0];
+    var total = 0, seen = false;
+    t.toLowerCase().replace(/-/g, ' ').split(/\s+/).forEach(function (w) {
+      if (w === 'hundred') { total = (total || 1) * 100; seen = true; } else if (w in WORDS) { total += WORDS[w]; seen = true; }
+    });
+    return seen ? String(total) : null;
+  }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
+  if (SR) {
+    $('micBtn').hidden = false;
+    $('micBtn').addEventListener('click', function () {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = false; rec.maxAlternatives = 3;
+      $('micBtn').classList.add('live'); $('heard').textContent = 'Listening…';
+      if (canSpeak) speechSynthesis.cancel();
+      rec.onresult = function (e) {
+        var n = null; for (var i = 0; i < e.results[0].length && n === null; i++) n = heardNumber(e.results[0][i].transcript);
+        if (n !== null) { $('ans').value = n; usedVoice = true; $('heard').textContent = 'I heard ' + n + '. Press Check if that is right.'; }
+        else $('heard').textContent = "I didn't catch a number. Try again, or type it.";
+      };
+      rec.onerror = function () { $('heard').textContent = "The microphone didn't work. You can type your answer."; };
+      rec.onend = function () { $('micBtn').classList.remove('live'); rec = null; };
+      rec.start();
+    });
+  } else { $('voiceNote').textContent = "Ari can read things out loud. Speaking your answer isn't supported in this browser, so answers are typed."; }
+
+  // ---- drawing ----
+  function fracHTML(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(\d+)\/(\d+)/g, '<span class="frac" role="img" aria-label="$1 over $2"><i>$1</i><i>$2</i></span>'); }
+  function say(lines, cls) {
+    lines.forEach(function (t) { var d = document.createElement('div'); d.className = 'msg ari' + (cls ? ' ' + cls : ''); d.innerHTML = fracHTML(t); $('log').appendChild(d); });
+    speak(lines); scrollDown();
+  }
+  function kid(t) { var d = document.createElement('div'); d.className = 'msg kid'; d.textContent = t; $('log').appendChild(d); }
+  function scrollDown() { setTimeout(function () { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }, 60); }
+  function barHTML(b) {
+    if (!b) return '';
+    var unit = b.n / b.b, cells = '';
+    for (var i = 0; i < b.b; i++) cells += '<div class="' + (i < b.a ? 'on' : '') + '">' + (b.reveal ? unit : '?') + '</div>';
+    return '<div class="bar" role="img" aria-label="A bar worth ' + b.n + ' split into ' + b.b + ' equal parts, with ' + b.a + ' shaded"><div class="total"><span>' + b.n + ' altogether</span></div>' +
+      '<div class="cells" style="grid-template-columns:repeat(' + b.b + ',1fr)">' + cells + '</div><small>' + b.b + ' equal parts. The orange ones are the parts we want.</small></div>';
+  }
+  var LABEL = { diagnostic: 'Warm-up', practice: 'Practice', check: 'On your own', teach: 'Learn', done: 'Finished' };
+  function pill(p) { $('pill').hidden = false; $('pill').textContent = LABEL[p.phase] + (p.at ? ' ' + p.at + (p.phase === 'practice' ? '' : ' of ' + p.of) : ''); }
+
+  var SESSION = null, busy = false;
+  function action(label, fn, ghost) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = label; b.style.marginRight = '8px';
+    b.addEventListener('click', function () { $('actions').innerHTML = ''; fn(); }); $('actions').appendChild(b); scrollDown();
+  }
+  function render(step) {
+    pill(step.progress);
+    if (step.say && step.say.length && step.type !== 'teach') say(step.say);
+    if (step.type === 'teach') {
+      $('qcard').hidden = true;
+      say(step.say);
+      var d = document.createElement('div'); d.className = 'card'; d.innerHTML = barHTML(step.bar); $('log').appendChild(d);
+      action("I'm ready to try", function () { send({ proceed: true }); });
+    } else if (step.type === 'question') {
+      $('qcard').hidden = false; $('qtext').innerHTML = fracHTML(step.question.text); $('barSlot').innerHTML = barHTML(step.question.bar);
+      $('ans').value = ''; $('heard').textContent = ''; speak([step.question.text]);
+      if (matchMedia('(pointer:fine)').matches) $('ans').focus();
+      scrollDown();
+    } else if (step.type === 'done') {
+      $('qcard').hidden = true;
+      var r = step.result, d2 = document.createElement('div'); d2.className = 'card result';
+      d2.innerHTML = '<p><b>On your own, with no hints</b></p><div class="score">' + r.check + ' / 3</div><p>You practised ' + r.practised + ' questions and got ' + r.firstTry + ' right first time.</p>';
+      $('log').appendChild(d2);
+      action('Show a grown-up the report', function () { location.href = '/report.html'; });
+    }
+  }
+  function send(body) {
+    if (busy) return; busy = true; $('checkBtn').disabled = true;
+    body.session = SESSION; body.voice = usedVoice; usedVoice = false;
+    api('/api/tutor/answer', body).then(function (res) {
+      busy = false; $('checkBtn').disabled = false;
+      if (res.error) { say([res.error === 'ended' ? 'This session has finished.' : 'Something went wrong on my side. Please try that again.']); return; }
+      var fb = res.feedback;
+      if (fb) {
+        say(fb.lines, fb.correct === true ? 'ok' : '');
+        if (fb.bar) { if (fb.pause) { var d = document.createElement('div'); d.className = 'card'; d.innerHTML = barHTML(fb.bar); $('log').appendChild(d); } else $('barSlot').innerHTML = barHTML(fb.bar); }
+        if (fb.pause) { $('qcard').hidden = true; action('Next question', function () { render(res.step); }); return; }
+        if (fb.correct === false) { $('ans').value = ''; $('ans').focus(); scrollDown(); return; }
+      }
+      render(res.step);
+    }).catch(function () { busy = false; $('checkBtn').disabled = false; say(["I couldn't reach the internet. Check the connection and try again."]); });
+  }
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault(); var v = $('ans').value.trim(); if (!v || busy) return;
+    kid(v); send({ answer: v });
+  });
+
+  $('intro').hidden = false;
+  $('startBtn').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; $('startErr').textContent = '';
+    api('/api/tutor/start', { family: FAMILY }).then(function (res) {
+      if (res.status === 401) { $('intro').hidden = true; $('locked').hidden = false; return; }
+      if (res.error) { btn.disabled = false; $('startErr').textContent = 'Ari could not start. Please try again in a moment.'; return; }
+      SESSION = res.session; $('intro').hidden = true; $('lesson').hidden = false; render(res.step);
+    }).catch(function () { btn.disabled = false; $('startErr').textContent = 'No connection. Check the internet and try again.'; });
+  });
+})();
+</script>
+</body>
+</html>

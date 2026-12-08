@@ -1,0 +1,169 @@
+// Ari Tutor API. Static pages are served by the assets layer; this Worker only sees /api/*.
+//
+// Division of labour:
+//   engine.js  decides everything that matters: the questions, the marking, the hint
+//              ladder, when to move on and whether the child has mastered the objective.
+//   Claude     may re-word a reviewed hint so it sounds like a tutor. Its output is checked
+//              here and thrown away in favour of the reviewed hint if it fails any check.
+//
+// Secrets (set on the Worker, never in this repo):
+//   PREVIEW_KEY        gate for the whole tutor while it is in private testing
+//   ANTHROPIC_API_KEY  optional; without it every hint is the reviewed one
+import * as E from './engine.js';
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d);
+
+function keyOk(req, env) {
+  const want = env.PREVIEW_KEY || '', got = req.headers.get('x-ari-key') || '';
+  if (!want || want.length !== got.length) return false; // closed unless a key is configured
+  let diff = 0; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return diff === 0;
+}
+
+async function allowance(env, family) {
+  const day = londonDay(), month = day.slice(0, 7);
+  const row = await env.DB.prepare(`SELECT SUM(day = ?1) AS today, COUNT(*) AS month FROM sessions WHERE family_id = ?2 AND counted = 1 AND day LIKE ?3`).bind(day, family, month + '%').first();
+  const capDay = Number(env.CAP_PER_DAY || 1), capMonth = Number(env.CAP_PER_MONTH || 20);
+  const usedToday = row?.today || 0, usedMonth = row?.month || 0;
+  return { day, usedToday, capDay, usedMonth, capMonth, capped: usedToday >= capDay || usedMonth >= capMonth };
+}
+
+const SYSTEM = `You are Ari, a patient maths tutor for children aged 9 to 11 in England. You are an AI.
+You will be given one maths question, the child's wrong answer, what they probably did, and an approved hint.
+Re-word the approved hint so it sounds warm and natural. Rules:
+- One or two short sentences, at most 40 words, in British English a 9-year-old can read.
+- Keep the same idea and the same method as the approved hint. Do not add a different method.
+- Never state the final answer, and never do the last step of the calculation for them.
+- Do not say a wrong answer is right. You may recognise a correct step.
+- Talk only about this question. No emojis, no exclamation marks, no links, no questions about the child.
+Reply with JSON only, in the form {"say":"..."}.`;
+
+// Asks Claude to re-word a reviewed hint. Returns { say, usage... } or a fallback marker.
+async function aiHint(env, q, ans, h) {
+  const model = env.AI_MODEL || 'claude-haiku-5-5';
+  const out = { model, in_tokens: 0, out_tokens: 0, latency_ms: 0, fallback: 1, say: null };
+  const t0 = Date.now();
+  try {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 6000);
+    const res = await fetch((env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com') + '/v1/messages', {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model, max_tokens: 160, system: SYSTEM,
+        messages: [{ role: 'user', content: JSON.stringify({ question: q.text, child_answer: ans, likely_mistake: E.MISCONCEPTIONS[h.kind], hint_strength: h.level === 1 ? 'gentle nudge' : 'explicit next step', reviewed_hint: h.reviewed }) }],
+      }),
+    });
+    clearTimeout(timer);
+    out.latency_ms = Date.now() - t0;
+    if (!res.ok) return out;
+    const data = await res.json();
+    out.in_tokens = data.usage?.input_tokens || 0; out.out_tokens = data.usage?.output_tokens || 0;
+    const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+    const m = text.match(/\{[\s\S]*\}/);
+    const say = m ? JSON.parse(m[0]).say : null;
+    if (safeHint(say, q)) { out.say = say.trim(); out.fallback = 0; }
+  } catch (e) { out.latency_ms = Date.now() - t0; }
+  return out;
+}
+
+// Server-side check on anything the model wrote before a child sees it.
+export function safeHint(say, q) {
+  if (typeof say !== 'string') return false;
+  const s = say.trim();
+  if (s.length < 8 || s.length > 320) return false;
+  if (/https?:|www\.|[<>{}]|@/.test(s)) return false;
+  const answer = E.answerOf(q), given = [q.a, q.b, q.n, q.n / q.b];
+  const nums = (s.match(/\d+(\.\d+)?/g) || []).map(Number);
+  if (!given.includes(answer) && nums.includes(answer)) return false; // gave the answer away
+  if (nums.some((n) => !given.includes(n) && n !== answer && n > 12)) return false; // invented numbers
+  return true;
+}
+
+async function startSession(req, env) {
+  const body = await req.json().catch(() => ({}));
+  if (!UUID.test(body.family || '')) return json({ error: 'bad_family' }, 400);
+  const now = new Date().toISOString();
+  await env.DB.prepare(`INSERT OR IGNORE INTO families (id, created_at) VALUES (?1, ?2)`).bind(body.family, now).run();
+  const al = await allowance(env, body.family);
+  const ai = !!env.ANTHROPIC_API_KEY && !al.capped;
+  const { state, step } = E.start();
+  const id = crypto.randomUUID();
+  await env.DB.prepare(`INSERT INTO sessions (id, family_id, day, started_at, counted, ai, state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`)
+    .bind(id, body.family, al.day, now, al.capped ? 0 : 1, ai ? 1 : 0, JSON.stringify(state)).run();
+  if (al.capped) step.say = [`You've used today's tutoring session, so this is practice mode. The questions are the same, and the hints are ready-made ones.`, ...step.say.slice(1)];
+  return json({ session: id, practiceMode: al.capped, ai, objective: E.OBJECTIVE, allowance: { ...al, usedToday: al.usedToday + (al.capped ? 0 : 1), usedMonth: al.usedMonth + (al.capped ? 0 : 1) }, step });
+}
+
+async function answerSession(req, env) {
+  const body = await req.json().catch(() => ({}));
+  if (!UUID.test(body.session || '')) return json({ error: 'bad_session' }, 400);
+  const row = await env.DB.prepare(`SELECT state, ai, ended_at FROM sessions WHERE id = ?1`).bind(body.session).first();
+  if (!row) return json({ error: 'no_session' }, 404);
+  if (row.ended_at) return json({ error: 'ended' }, 409);
+  let state = JSON.parse(row.state), r;
+  const now = new Date().toISOString();
+
+  if (body.proceed) {
+    r = E.proceed(state);
+  } else {
+    const q = state.q, ans = E.parseAnswer(body.answer);
+    r = E.answer(state, ans);
+    if (r.log) {
+      let ai = { model: null, in_tokens: 0, out_tokens: 0, latency_ms: 0, fallback: 0 };
+      if (r.feedback.aiHint && row.ai) {
+        ai = await aiHint(env, q, r.log.answer, r.feedback.aiHint);
+        if (ai.say) r.feedback.lines = [ai.say];
+      }
+      await env.DB.prepare(`INSERT INTO turns (session_id, at, phase, level, qkey, answer, correct, misconception, hint_level, voice, model, in_tokens, out_tokens, latency_ms, fallback) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`)
+        .bind(body.session, now, r.log.phase, r.log.level, r.log.key, r.log.answer, r.log.correct ? 1 : 0, r.log.misconception, r.log.hintLevel, body.voice ? 1 : 0, ai.model, ai.in_tokens, ai.out_tokens, ai.latency_ms, ai.fallback).run();
+    }
+  }
+  state = r.state;
+  const done = state.phase === 'done';
+  await env.DB.prepare(`UPDATE sessions SET state = ?1, ended_at = ?2, result = ?3 WHERE id = ?4`)
+    .bind(JSON.stringify(state), done ? now : null, done ? JSON.stringify(state.result) : null, body.session).run();
+  const fb = r.feedback ? { correct: r.feedback.neutral ? null : r.feedback.correct, lines: r.feedback.lines, bar: r.feedback.bar, pause: r.feedback.pause } : null;
+  return json({ feedback: fb, step: r.step });
+}
+
+async function report(req, env) {
+  const family = new URL(req.url).searchParams.get('family') || '';
+  if (!UUID.test(family)) return json({ error: 'bad_family' }, 400);
+  const al = await allowance(env, family);
+  const { results } = await env.DB.prepare(
+    `SELECT s.id, s.day, s.started_at, s.ended_at, s.counted, s.ai, s.result,
+            COUNT(t.id) AS turns, SUM(t.voice) AS voice_turns, SUM(t.model IS NOT NULL) AS ai_calls, SUM(t.fallback) AS fallbacks,
+            SUM(t.in_tokens) AS in_tokens, SUM(t.out_tokens) AS out_tokens, AVG(NULLIF(t.latency_ms, 0)) AS latency
+     FROM sessions s LEFT JOIN turns t ON t.session_id = s.id WHERE s.family_id = ?1 GROUP BY s.id ORDER BY s.started_at DESC LIMIT 30`).bind(family).all();
+  const pin = Number(env.PRICE_IN_USD_PER_MTOK || 0), pout = Number(env.PRICE_OUT_USD_PER_MTOK || 0), fx = Number(env.USD_TO_GBP || 0);
+  const sessions = results.map((s) => {
+    const result = s.result ? JSON.parse(s.result) : null;
+    const usd = ((s.in_tokens || 0) * pin + (s.out_tokens || 0) * pout) / 1e6;
+    return {
+      day: s.day, finished: !!s.ended_at, practiceMode: !s.counted, aiOn: !!s.ai,
+      minutes: s.ended_at ? Math.max(1, Math.round((Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000)) : null,
+      result, summary: result ? E.parentSummary(result) : null,
+      cost: { turns: s.turns || 0, voiceTurns: s.voice_turns || 0, aiCalls: s.ai_calls || 0, fallbacks: s.fallbacks || 0, inTokens: s.in_tokens || 0, outTokens: s.out_tokens || 0, avgLatencyMs: Math.round(s.latency || 0), usd, pence: usd * fx * 100 },
+    };
+  });
+  return json({ objective: E.OBJECTIVE, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
+}
+
+export default {
+  async fetch(req, env) {
+    const { pathname } = new URL(req.url);
+    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!keyOk(req, env)) return json({ error: 'locked' }, 401);
+    try {
+      if (pathname === '/api/tutor/start' && req.method === 'POST') return await startSession(req, env);
+      if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env);
+      if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env);
+      return json({ error: 'not_found' }, 404);
+    } catch (e) {
+      console.error('tutor api', e && e.stack || e);
+      return json({ error: 'server' }, 500);
+    }
+  },
+};
