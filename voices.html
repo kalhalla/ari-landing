@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ari – Voice test</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF8F3">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+    body { font-family: 'Nunito', sans-serif; background: var(--peach-light); color: var(--brown-dark); }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 40px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
+    .logo { font-family: 'Fredoka', sans-serif; font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--brown-dark); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); display: grid; place-items: center; font-size: 18px; }
+    .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-dark); }
+    h1 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(28px, 7vw, 40px); line-height: 1.08; color: var(--ink); margin: 6px 0 10px; }
+    h2 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 23px; color: var(--ink); margin: 30px 0 8px; }
+    p { font-size: 16.5px; line-height: 1.5; color: var(--brown-mid); margin-bottom: 10px; }
+    p b { color: var(--ink); }
+    .fine { font-size: 14px; }
+    select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; width: 100%; }
+    textarea { min-height: 84px; margin-top: 8px; resize: vertical; }
+    .row { background: #fff; border-radius: 18px; padding: 14px 16px; margin: 10px 0; display: grid; gap: 10px; }
+    .row .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row b.name { font-family: 'Fredoka', sans-serif; font-size: 19px; color: var(--ink); }
+    .row .price { font-family: var(--mono); font-size: 12.5px; color: var(--brown-mid); }
+    .voices { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: var(--peach-light); border: 2px solid var(--ink); border-radius: 999px; padding: 9px 15px; min-height: 44px; cursor: pointer; }
+    button.main { background: var(--orange-dark); border-color: var(--orange-dark); color: #fff; }
+    button:disabled { opacity: .5; cursor: default; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .stat { font-size: 14.5px; color: var(--brown-mid); min-height: 21px; }
+    .stat b { color: var(--ink); }
+    .off { opacity: .75; }
+    .off .name::after { content: ' · not connected'; font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; color: var(--orange-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: #fff; border-radius: 14px; overflow: hidden; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--peach-mid); }
+    th { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--brown-mid); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav><a class="logo" href="/"><div class="logo-icon">🦉</div>Ari</a><a href="/tutor.html" style="font-weight:800;color:var(--ink)">Tutor</a></nav>
+    <div class="eyebrow">Private test</div>
+    <h1>Which voice should Ari have?</h1>
+    <p id="locked" hidden>This page is in private testing. Open your test link for the tutor first, then come back.</p>
+    <div id="app" hidden>
+      <p>Pick a line Ari says in a lesson, then play it in each voice. Each play shows how long the voice took to arrive and what that clip cost.</p>
+      <select id="line" aria-label="What Ari says">
+        <option>Hi, I'm Ari. I'm an AI maths tutor, not a person. Today we're finding a fraction of an amount.</option>
+        <option>What is three quarters of twenty?</option>
+        <option>You've found one quarter of 20, and you found it correctly. How many quarters does the question ask for?</option>
+        <option>The bottom number is 4, so split 20 into 4 equal parts: 20 divided by 4 equals 5. The top number is 3, so take 3 of those parts: 3 times 5 equals 15.</option>
+        <option>That's it. You went back, found the mistake and fixed it yourself.</option>
+      </select>
+      <textarea id="text" aria-label="Edit the line" maxlength="400"></textarea>
+
+      <h2>Ari speaking</h2>
+      <div class="row" id="browserRow">
+        <div class="top"><b class="name">Browser voice (what the tutor uses now)</b><span class="price">free</span></div>
+        <div class="voices"><button type="button" id="browserPlay">▶ Play</button></div>
+        <div class="stat" id="browserStat">Sounds different on every device.</div>
+      </div>
+      <div id="engines"></div>
+      <div class="row off"><div class="top"><b class="name">ElevenLabs</b><span class="price">$0.04 to $0.08 per 1,000 characters</span></div><div class="stat">Needs an ElevenLabs account and key.</div></div>
+      <div class="row off"><div class="top"><b class="name">Google Chirp 3 HD</b><span class="price">$30 per million characters</span></div><div class="stat">Needs a Google Cloud project and key.</div></div>
+
+      <h2>Ari listening</h2>
+      <p>Say a number, such as "fifteen". The recording is sent to the speech service and not kept.</p>
+      <div class="row">
+        <div class="top"><b class="name">Whisper (via Cloudflare)</b><span class="price">$0.0005 per minute</span></div>
+        <div class="voices"><button type="button" class="main" id="rec">🎤 Record 3 seconds</button></div>
+        <div class="stat" id="whisperStat"></div>
+      </div>
+      <div class="row" id="srRow">
+        <div class="top"><b class="name">Browser listening (what the tutor uses now)</b><span class="price">free</span></div>
+        <div class="voices"><button type="button" id="srBtn">🎤 Listen</button></div>
+        <div class="stat" id="srStat"></div>
+      </div>
+
+      <h2>Your plays this visit</h2>
+      <table><thead><tr><th>Voice</th><th>Wait</th><th>Clip cost</th><th>Per session</th><th>Per month</th></tr></thead><tbody id="tally"><tr><td colspan="5">Nothing played yet.</td></tr></tbody></table>
+      <p class="fine" style="margin-top:8px">"Per session" assumes Ari speaks about 2,500 characters. "Per month" is 20 sessions. Storing fixed lines would cut both.</p>
+    </div>
+  </div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = null; try { KEY = localStorage.getItem('ari_tutor_key'); } catch (e) {}
+  var qp = new URLSearchParams(location.search).get('key');
+  if (qp) { KEY = qp; try { localStorage.setItem('ari_tutor_key', qp); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  if (!KEY) { $('locked').hidden = false; return; }
+  var H = { 'x-ari-key': KEY };
+  $('text').value = $('line').value;
+  $('line').addEventListener('change', function () { $('text').value = this.value; });
+  var current = null, rows = {};
+  function stop() { if (current) { current.pause(); current = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function tally(name, ms, usd, chars) {
+    var per = chars ? usd / chars * 2500 : 0;
+    rows[name] = '<tr><td>' + name + '</td><td>' + (ms / 1000).toFixed(1) + ' s</td><td>$' + usd.toFixed(4) + '</td><td>$' + per.toFixed(3) + '</td><td>$' + (per * 20).toFixed(2) + '</td></tr>';
+    $('tally').innerHTML = Object.keys(rows).map(function (k) { return rows[k]; }).join('');
+  }
+
+  // Browser voice
+  if ('speechSynthesis' in window) {
+    $('browserPlay').addEventListener('click', function () {
+      stop(); var u = new SpeechSynthesisUtterance($('text').value); u.lang = 'en-GB'; u.rate = 0.95;
+      var v = speechSynthesis.getVoices().filter(function (x) { return x.lang === 'en-GB'; })[0]; if (v) { u.voice = v; $('browserStat').innerHTML = 'Using this device\'s voice: <b>' + v.name + '</b>.'; }
+      speechSynthesis.speak(u); tally('Browser', 0, 0, $('text').value.length);
+    });
+  } else { $('browserPlay').disabled = true; $('browserStat').textContent = 'This browser cannot speak.'; }
+
+  // Paid voices that run on the Cloudflare account
+  fetch('/api/voice/engines', { headers: H }).then(function (r) { if (r.status === 401) throw 0; return r.json(); }).then(function (d) {
+    $('app').hidden = false;
+    Object.keys(d.engines).forEach(function (id) {
+      var e = d.engines[id], row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = '<div class="top"><b class="name">' + e.label + '</b><span class="price">$' + e.usdPer1kChars + ' per 1,000 characters</span></div><div class="voices"></div><div class="stat"></div>';
+      e.speakers.forEach(function (sp) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ ' + sp.charAt(0).toUpperCase() + sp.slice(1);
+        b.addEventListener('click', function () {
+          stop(); var stat = row.querySelector('.stat'), text = $('text').value.trim(); if (!text) return;
+          b.disabled = true; stat.textContent = 'Fetching the voice…'; var t0 = performance.now();
+          fetch('/api/voice/say', { method: 'POST', headers: { 'x-ari-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify({ engine: id, speaker: sp, text: text }) }).then(function (r) {
+            if (!r.ok) return r.json().then(function (j) { throw new Error(j.detail || j.error); });
+            var usd = Number(r.headers.get('x-ari-usd')), chars = Number(r.headers.get('x-ari-chars'));
+            return r.blob().then(function (blob) {
+              var ms = performance.now() - t0; current = new Audio(URL.createObjectURL(blob)); current.play();
+              stat.innerHTML = '<b>' + sp + '</b>: arrived in <b>' + (ms / 1000).toFixed(1) + ' s</b>, ' + Math.round(blob.size / 1024) + ' KB, cost <b>$' + usd.toFixed(4) + '</b> for ' + chars + ' characters.';
+              tally(e.label.split(' (')[0] + ' · ' + sp, ms, usd, chars);
+            });
+          }).catch(function (err) { stat.textContent = 'This voice failed: ' + (err.message || 'unknown error'); }).then(function () { b.disabled = false; });
+        });
+        row.querySelector('.voices').appendChild(b);
+      });
+      $('engines').appendChild(row);
+    });
+  }).catch(function () { $('locked').hidden = false; });
+
+  // Listening: Whisper
+  var canRec = navigator.mediaDevices && window.MediaRecorder;
+  if (!canRec) { $('rec').disabled = true; $('whisperStat').textContent = 'This browser cannot record.'; }
+  $('rec').addEventListener('click', function () {
+    var btn = this, stat = $('whisperStat'); btn.disabled = true; stop();
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var mr = new MediaRecorder(stream), chunks = []; stat.textContent = 'Recording… say your number now.';
+      mr.ondataavailable = function (e) { chunks.push(e.data); };
+      mr.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        var blob = new Blob(chunks, { type: mr.mimeType }); stat.textContent = 'Working it out…'; var t0 = performance.now();
+        fetch('/api/voice/hear?secs=3', { method: 'POST', headers: { 'x-ari-key': KEY, 'content-type': 'application/octet-stream' }, body: blob }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j.error) throw new Error(j.detail || j.error);
+          stat.innerHTML = 'Heard: <b>' + (j.text ? j.text.replace(/</g, '&lt;') : '(nothing)') + '</b> in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s, cost $' + j.usd.toFixed(6) + '.';
+        }).catch(function (err) { stat.textContent = 'Whisper failed: ' + (err.message || 'unknown error'); }).then(function () { btn.disabled = false; });
+      };
+      mr.start(); setTimeout(function () { mr.stop(); }, 3000);
+    }).catch(function () { stat.textContent = 'The microphone was blocked.'; btn.disabled = false; });
+  });
+  // Listening: browser
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('srBtn').disabled = true; $('srStat').textContent = "This browser has no built-in listening, so children would type."; }
+  else $('srBtn').addEventListener('click', function () {
+    var rec = new SR(), t0 = performance.now(); rec.lang = 'en-GB'; stop(); $('srStat').textContent = 'Listening…';
+    rec.onresult = function (e) { $('srStat').innerHTML = 'Heard: <b>' + e.results[0][0].transcript.replace(/</g, '&lt;') + '</b> in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s.'; };
+    rec.onerror = function (e) { $('srStat').textContent = 'Browser listening failed (' + e.error + ').'; };
+    rec.start();
+  });
+})();
+</script>
+</body>
+</html>

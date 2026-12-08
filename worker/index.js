@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(d);
 
 function keyOk(req, env) {
-  const want = env.PREVIEW_KEY || '', got = req.headers.get('x-ari-key') || '';
+  const want = env.PREVIEW_KEY || '', got = req.headers.get('x-ari-key') || new URL(req.url).searchParams.get('key') || '';
   if (!want || want.length !== got.length) return false; // closed unless a key is configured
   let diff = 0; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
   return diff === 0;
@@ -151,6 +151,66 @@ async function report(req, env) {
   return json({ objective: E.OBJECTIVE, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
 }
 
+// ---- Voice test (private): compare paid voices against the free browser voice ----
+// Only engines that run on this Cloudflare account are wired up. Others need their own keys.
+const VOICES = {
+  'aura-2': { label: 'Deepgram Aura-2 (via Cloudflare)', model: '@cf/deepgram/aura-2-en', usdPer1kChars: 0.03, speakers: ['pandora', 'draco', 'luna', 'thalia', 'apollo'] },
+  'aura-1': { label: 'Deepgram Aura-1 (via Cloudflare)', model: '@cf/deepgram/aura-1', usdPer1kChars: 0.015, speakers: ['athena', 'helios', 'luna', 'angus'] },
+};
+const WHISPER = { model: '@cf/openai/whisper-large-v3-turbo', usdPerMinute: 0.0005 };
+
+async function toBytes(r) {
+  if (r instanceof Response) return new Uint8Array(await r.arrayBuffer());
+  if (r instanceof ReadableStream) return new Uint8Array(await new Response(r).arrayBuffer());
+  if (r instanceof ArrayBuffer) return new Uint8Array(r);
+  if (ArrayBuffer.isView(r)) return new Uint8Array(r.buffer, r.byteOffset, r.byteLength);
+  const b64 = r && (r.audio || r.result?.audio);
+  if (typeof b64 === 'string') return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  throw new Error('unexpected audio result: ' + JSON.stringify(r).slice(0, 200));
+}
+function audioType(b) {
+  const head = String.fromCharCode(...b.slice(0, 4));
+  return head === 'RIFF' ? 'audio/wav' : head === 'OggS' ? 'audio/ogg' : head === 'fLaC' ? 'audio/flac' : 'audio/mpeg';
+}
+async function synth(env, engine, speaker, text) {
+  const v = VOICES[engine];
+  if (!v) throw new Error('unknown engine');
+  const who = v.speakers.includes(speaker) ? speaker : v.speakers[0];
+  const t0 = Date.now();
+  const bytes = await toBytes(await env.AI.run(v.model, engine === 'aura-2' ? { text, speaker: who, encoding: 'mp3' } : { text, speaker: who }));
+  return { bytes, ms: Date.now() - t0, type: audioType(bytes), usd: (text.length / 1000) * v.usdPer1kChars, speaker: who };
+}
+async function voiceSay(req, env) {
+  const body = await req.json().catch(() => ({}));
+  const text = String(body.text || '').slice(0, 400).trim();
+  if (!text) return json({ error: 'no_text' }, 400);
+  if (!VOICES[body.engine]) return json({ error: 'unknown_engine' }, 400);
+  try {
+    const a = await synth(env, body.engine, body.speaker, text);
+    return new Response(a.bytes, { headers: { 'content-type': a.type, 'cache-control': 'no-store', 'x-ari-ms': String(a.ms), 'x-ari-usd': a.usd.toFixed(6), 'x-ari-chars': String(text.length) } });
+  } catch (e) { console.error('voice say', e); return json({ error: 'engine_failed', detail: String(e && e.message || e).slice(0, 300) }, 502); }
+}
+// Audio is passed to the speech model and not stored.
+async function voiceHear(req, env) {
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (!buf.length || buf.length > 1500000) return json({ error: 'bad_audio' }, 400);
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  const t0 = Date.now();
+  try {
+    const r = await env.AI.run(WHISPER.model, { audio: btoa(bin), language: 'en', initial_prompt: 'A child in England says a number as the answer to a maths question.' });
+    const secs = Number(new URL(req.url).searchParams.get('secs')) || 0;
+    return json({ text: (r.text || '').trim(), ms: Date.now() - t0, usd: (secs / 60) * WHISPER.usdPerMinute });
+  } catch (e) { console.error('voice hear', e); return json({ error: 'engine_failed', detail: String(e && e.message || e).slice(0, 300) }, 502); }
+}
+async function voiceSelfTest(env) {
+  const out = {};
+  for (const engine of Object.keys(VOICES)) {
+    try { const a = await synth(env, engine, null, 'What is three quarters of twenty?'); out[engine] = { ok: a.bytes.length > 1000, bytes: a.bytes.length, ms: a.ms, type: a.type, speaker: a.speaker }; }
+    catch (e) { out[engine] = { ok: false, error: String(e && e.message || e).slice(0, 300) }; }
+  }
+  return json(out);
+}
+
 export default {
   async fetch(req, env) {
     const { pathname } = new URL(req.url);
@@ -160,6 +220,10 @@ export default {
       if (pathname === '/api/tutor/start' && req.method === 'POST') return await startSession(req, env);
       if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env);
       if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env);
+      if (pathname === '/api/voice/engines' && req.method === 'GET') return json({ engines: VOICES });
+      if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env);
+      if (pathname === '/api/voice/hear' && req.method === 'POST') return await voiceHear(req, env);
+      if (pathname === '/api/voice/selftest' && req.method === 'GET') return await voiceSelfTest(env);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       console.error('tutor api', e && e.stack || e);

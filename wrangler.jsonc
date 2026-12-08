@@ -13,6 +13,8 @@
     "not_found_handling": "none",
     "run_worker_first": ["/api/*"]
   },
+  // Workers AI: used only by the private voice test page (/voices.html).
+  "ai": { "binding": "AI" },
   "d1_databases": [
     { "binding": "DB", "database_name": "ari-tutor", "database_id": "2ecd8539-be0a-4759-9e79-c479b66aa65d" }
   ],

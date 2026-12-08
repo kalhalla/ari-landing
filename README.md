@@ -7,6 +7,7 @@ The Learn with Ari website (learnwithari.co.uk). Pushing to `main` deploys it th
 - `worker/engine.js`: the lesson. Questions, marking, mistake detection, hint ladder and mastery. No AI.
 - `worker/index.js`: the `/api/tutor/*` API. Calls Claude only to re-word a ready-made hint, then checks the result.
 - `tutor.html`, `report.html`: the child's lesson and the parent report.
+- `voices.html`: private voice comparison (browser voice against paid voices on Workers AI, and Whisper for listening).
 - `schema.sql`: the D1 tables (database `ari-tutor`).
 - `tests/`: run with `node --test tests/engine.test.mjs`.
 
