@@ -7,9 +7,11 @@
 //              here and thrown away in favour of the reviewed hint if it fails any check.
 //
 // Secrets (set on the Worker, never in this repo):
-//   PREVIEW_KEY        gate for the whole tutor while it is in private testing
+//   PREVIEW_KEY        lets testers use the tutor without an account
+//   STRIPE_WEBHOOK_SECRET  verifies payment events from Stripe (see accounts.js)
 //   ANTHROPIC_API_KEY  optional; without it every hint is the reviewed one
 import * as E from './engine.js';
+import * as A from './accounts.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -52,7 +54,7 @@ async function aiHint(env, q, ans, h) {
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
         model, max_tokens: 160, system: SYSTEM,
-        messages: [{ role: 'user', content: JSON.stringify({ question: q.text, child_answer: ans, likely_mistake: E.MISCONCEPTIONS[h.kind], hint_strength: h.level === 1 ? 'gentle nudge' : 'explicit next step', reviewed_hint: h.reviewed }) }],
+        messages: [{ role: 'user', content: JSON.stringify({ question: q.text, child_answer: ans, likely_mistake: E.labelOf(h.skill, h.kind), hint_strength: h.level === 1 ? 'gentle nudge' : 'explicit next step', reviewed_hint: h.reviewed }) }],
       }),
     });
     clearTimeout(timer);
@@ -63,44 +65,66 @@ async function aiHint(env, q, ans, h) {
     const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
     const m = text.match(/\{[\s\S]*\}/);
     const say = m ? JSON.parse(m[0]).say : null;
-    if (safeHint(say, q)) { out.say = say.trim(); out.fallback = 0; }
+    if (safeHint(say, q, h.reviewed)) { out.say = say.trim(); out.fallback = 0; }
   } catch (e) { out.latency_ms = Date.now() - t0; }
   return out;
 }
 
 // Server-side check on anything the model wrote before a child sees it.
-export function safeHint(say, q) {
+// The model may only use numbers that are already in the question or in the ready-made hint
+// (small counting numbers aside), and may never introduce the answer.
+const numsIn = (t) => (String(t).replace(/(\d),(\d{3})/g, '$1$2').match(/\d+(\.\d+)?/g) || []).map(Number);
+export function safeHint(say, q, ready = '') {
   if (typeof say !== 'string') return false;
   const s = say.trim();
   if (s.length < 8 || s.length > 320) return false;
   if (/https?:|www\.|[<>{}]|@/.test(s)) return false;
-  const answer = E.answerOf(q), given = [q.a, q.b, q.n, q.n / q.b];
-  const nums = (s.match(/\d+(\.\d+)?/g) || []).map(Number);
-  if (!given.includes(answer) && nums.includes(answer)) return false; // gave the answer away
-  if (nums.some((n) => !given.includes(n) && n !== answer && n > 12)) return false; // invented numbers
+  const allowed = new Set([...numsIn(q.text), ...numsIn(ready)]), said = numsIn(s);
+  if (said.includes(q.answer) && !allowed.has(q.answer)) return false; // gave the answer away
+  if (said.some((n) => !allowed.has(n) && (n > 12 || !Number.isInteger(n)))) return false; // invented numbers
   return true;
 }
 
-async function startSession(req, env) {
+// Who is asking: a signed-in parent account, or a tester holding the preview key.
+function familyOf(auth, given) { return auth.account ? auth.account.id : UUID.test(given || '') ? given : null; }
+
+async function bestBySkill(env, family) {
+  const { results } = await env.DB.prepare(`SELECT result FROM sessions WHERE family_id = ?1 AND result IS NOT NULL ORDER BY started_at DESC LIMIT 200`).bind(family).all();
+  const rank = { developing: 1, nearly: 2, secure: 3 }, best = {};
+  for (const r of results) { const x = JSON.parse(r.result); if (!best[x.objective] || rank[x.mastery] > rank[best[x.objective]]) best[x.objective] = x.mastery; }
+  return best;
+}
+async function listSkills(req, env, auth) {
+  const family = familyOf(auth, new URL(req.url).searchParams.get('family'));
+  if (!family) return json({ error: 'bad_family' }, 400);
+  const best = await bestBySkill(env, family);
+  return json({ recommended: E.recommend(best), allowance: await allowance(env, family), skills: E.SKILLS.map((s) => ({ id: s.id, title: s.title, short: s.short, curriculum: s.curriculum, best: best[s.id] || null })) });
+}
+
+async function startSession(req, env, auth) {
   const body = await req.json().catch(() => ({}));
-  if (!UUID.test(body.family || '')) return json({ error: 'bad_family' }, 400);
+  const family = familyOf(auth, body.family);
+  if (!family) return json({ error: 'bad_family' }, 400);
+  body.family = family;
+  const skill = E.SKILLS.some((s) => s.id === body.skill) ? body.skill : E.recommend(await bestBySkill(env, family));
+  const S = E.skillOf(skill);
   const now = new Date().toISOString();
   await env.DB.prepare(`INSERT OR IGNORE INTO families (id, created_at) VALUES (?1, ?2)`).bind(body.family, now).run();
   const al = await allowance(env, body.family);
   const ai = !!env.ANTHROPIC_API_KEY && !al.capped;
-  const { state, step } = E.start();
+  const { state, step } = E.start(Math.random, skill);
   const id = crypto.randomUUID();
   await env.DB.prepare(`INSERT INTO sessions (id, family_id, day, started_at, counted, ai, state) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`)
     .bind(id, body.family, al.day, now, al.capped ? 0 : 1, ai ? 1 : 0, JSON.stringify(state)).run();
   if (al.capped) step.say = [`You've used today's tutoring session, so this is practice mode. The questions are the same, and the hints are ready-made ones.`, ...step.say.slice(1)];
-  return json({ session: id, practiceMode: al.capped, ai, objective: E.OBJECTIVE, allowance: { ...al, usedToday: al.usedToday + (al.capped ? 0 : 1), usedMonth: al.usedMonth + (al.capped ? 0 : 1) }, step });
+  return json({ session: id, practiceMode: al.capped, ai, objective: { id: S.id, title: S.title, curriculum: S.curriculum }, allowance: { ...al, usedToday: al.usedToday + (al.capped ? 0 : 1), usedMonth: al.usedMonth + (al.capped ? 0 : 1) }, step });
 }
 
-async function answerSession(req, env) {
+async function answerSession(req, env, auth) {
   const body = await req.json().catch(() => ({}));
   if (!UUID.test(body.session || '')) return json({ error: 'bad_session' }, 400);
-  const row = await env.DB.prepare(`SELECT state, ai, ended_at FROM sessions WHERE id = ?1`).bind(body.session).first();
-  if (!row) return json({ error: 'no_session' }, 404);
+  const row = await env.DB.prepare(`SELECT state, ai, ended_at, family_id FROM sessions WHERE id = ?1`).bind(body.session).first();
+  if (!row || (auth.account && row.family_id !== auth.account.id)) return json({ error: 'no_session' }, 404);
   if (row.ended_at) return json({ error: 'ended' }, 409);
   let state = JSON.parse(row.state), r;
   const now = new Date().toISOString();
@@ -113,7 +137,7 @@ async function answerSession(req, env) {
     if (r.log) {
       let ai = { model: null, in_tokens: 0, out_tokens: 0, latency_ms: 0, fallback: 0 };
       if (r.feedback.aiHint && row.ai) {
-        ai = await aiHint(env, q, r.log.answer, r.feedback.aiHint);
+        ai = await aiHint(env, q, r.log.answer, { ...r.feedback.aiHint, skill: state.skill });
         if (ai.say) r.feedback.lines = [ai.say];
       }
       await env.DB.prepare(`INSERT INTO turns (session_id, at, phase, level, qkey, answer, correct, misconception, hint_level, voice, model, in_tokens, out_tokens, latency_ms, fallback) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`)
@@ -128,9 +152,9 @@ async function answerSession(req, env) {
   return json({ feedback: fb, step: r.step });
 }
 
-async function report(req, env) {
-  const family = new URL(req.url).searchParams.get('family') || '';
-  if (!UUID.test(family)) return json({ error: 'bad_family' }, 400);
+async function report(req, env, auth) {
+  const family = familyOf(auth, new URL(req.url).searchParams.get('family'));
+  if (!family) return json({ error: 'bad_family' }, 400);
   const al = await allowance(env, family);
   const { results } = await env.DB.prepare(
     `SELECT s.id, s.day, s.started_at, s.ended_at, s.counted, s.ai, s.result, s.voice_chars, s.voice_usd,
@@ -145,10 +169,10 @@ async function report(req, env) {
       day: s.day, finished: !!s.ended_at, practiceMode: !s.counted, aiOn: !!s.ai,
       minutes: s.ended_at ? Math.max(1, Math.round((Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000)) : null,
       result, summary: result ? E.parentSummary(result) : null,
-      cost: { turns: s.turns || 0, voiceTurns: s.voice_turns || 0, aiCalls: s.ai_calls || 0, fallbacks: s.fallbacks || 0, inTokens: s.in_tokens || 0, outTokens: s.out_tokens || 0, avgLatencyMs: Math.round(s.latency || 0), usd, pence: usd * fx * 100, voiceChars: s.voice_chars || 0, voiceUsd: s.voice_usd || 0 },
+      cost: !auth.preview ? null : { turns: s.turns || 0, voiceTurns: s.voice_turns || 0, aiCalls: s.ai_calls || 0, fallbacks: s.fallbacks || 0, inTokens: s.in_tokens || 0, outTokens: s.out_tokens || 0, avgLatencyMs: Math.round(s.latency || 0), usd, pence: usd * fx * 100, voiceChars: s.voice_chars || 0, voiceUsd: s.voice_usd || 0 },
     };
   });
-  return json({ objective: E.OBJECTIVE, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
+  return json({ showCosts: !!auth.preview, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
 }
 
 // Public, anonymous counters for the home page. Stores a day, an event name and the tagged
@@ -242,14 +266,27 @@ export default {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (pathname === '/api/hit' && req.method === 'POST') return await hit(req, env);
-    if (!keyOk(req, env)) return json({ error: 'locked' }, 401);
+    const preview = keyOk(req, env);
     try {
-      if (pathname === '/api/tutor/start' && req.method === 'POST') return await startSession(req, env);
-      if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env);
-      if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env);
+      // Open routes: accounts and the Stripe webhook guard themselves.
+      if (pathname === '/api/stripe/webhook' && req.method === 'POST') return await A.stripeWebhook(req, env);
+      if (pathname === '/api/account/me' && req.method === 'GET') return await A.me(req, env);
+      if (pathname === '/api/account/signup' && req.method === 'POST') return await A.signup(req, env, preview);
+      if (pathname === '/api/account/login' && req.method === 'POST') return await A.login(req, env);
+      if (pathname === '/api/account/logout' && req.method === 'POST') return await A.logout(req, env);
+      // The tutor: a paying (or trialling) parent account, or a tester with the preview key.
+      const account = preview ? null : await A.currentAccount(req, env);
+      const auth = { preview, account: A.hasAccess(account) ? account : null };
+      if (!auth.preview && !auth.account) return json({ error: account ? 'no_subscription' : 'locked' }, 401);
+      if (pathname === '/api/tutor/skills' && req.method === 'GET') return await listSkills(req, env, auth);
+      if (pathname === '/api/tutor/start' && req.method === 'POST') return await startSession(req, env, auth);
+      if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env, auth);
+      if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env, auth);
+      if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env, ctx);
+      // Everything below is for testers only.
+      if (!auth.preview) return json({ error: 'locked' }, 401);
       if (pathname === '/api/stats' && req.method === 'GET') return json({ since: '2026-12-11', counts: (await env.DB.prepare(`SELECT day, event, source, n FROM counters ORDER BY day DESC, event, n DESC LIMIT 500`).all()).results });
       if (pathname === '/api/voice/engines' && req.method === 'GET') return json({ engines: VOICES });
-      if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env, ctx);
       if (pathname === '/api/voice/hear' && req.method === 'POST') return await voiceHear(req, env);
       if (pathname === '/api/voice/selftest' && req.method === 'GET') return await voiceSelfTest(env);
       return json({ error: 'not_found' }, 404);

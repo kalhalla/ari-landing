@@ -70,11 +70,13 @@
   var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var KEY = get('ari_tutor_key'), FAMILY = get('ari_family'), out = document.getElementById('out'), lead = document.getElementById('lead');
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  if (!KEY || !FAMILY) { lead.textContent = 'There is nothing to show on this device yet. Reports appear on the device your child used.'; return; }
-  fetch('/api/tutor/report?family=' + encodeURIComponent(FAMILY), { headers: { 'x-ari-key': KEY } }).then(function (r) { return r.json(); }).then(function (d) {
+  // A tester's key shows this device's sessions. A signed-in parent sees their account's sessions.
+  var url = '/api/tutor/report' + (KEY && FAMILY ? '?family=' + encodeURIComponent(FAMILY) : ''), headers = KEY ? { 'x-ari-key': KEY } : {};
+  if (KEY && !FAMILY) { lead.textContent = 'There is nothing to show on this device yet.'; return; }
+  fetch(url, { headers: headers }).then(function (r) { if (r.status === 401 && !KEY) { location.replace('/account.html'); } return r.json(); }).then(function (d) {
     if (d.error) { lead.textContent = 'The report could not be loaded.'; return; }
     var a = d.allowance, done = d.sessions.filter(function (s) { return s.finished; });
-    lead.innerHTML = 'Skill: <b>' + esc(d.objective.title) + '</b> (' + esc(d.objective.curriculum) + '). This page reports what your child could do, not how long they spent.';
+    lead.textContent = 'This page reports what your child could do in each session, not how long they spent.';
     var dots = ''; for (var i = 0; i < a.capMonth; i++) dots += '<i class="' + (i < a.usedMonth ? 'on' : '') + '"></i>';
     var h = '<h2>Sessions</h2><div class="card meters">' +
       '<div class="meter"><b>Today</b><span class="num">' + a.usedToday + ' of ' + a.capDay + '</span> used<div class="track"><i style="width:' + Math.min(100, a.usedToday / a.capDay * 100) + '%"></i></div></div>' +
@@ -84,16 +86,18 @@
     if (!done.length) h += '<div class="card"><p>No finished sessions yet.</p></div>';
     done.forEach(function (s) {
       var r = s.result, m = s.summary;
-      h += '<div class="card"><div class="row"><b style="color:var(--ink);font-size:17px">' + esc(s.day) + (s.minutes ? ' · ' + s.minutes + ' min' : '') + (s.practiceMode ? ' · practice mode' : '') + '</b><span class="status ' + r.mastery + '">' + esc(m.status) + '</span></div>' +
+      h += '<div class="card"><div class="eyebrow">' + esc(m.curriculum) + '</div><div class="row" style="margin:2px 0 6px"><b style="font-family:Fredoka,sans-serif;color:var(--ink);font-size:20px">' + esc(m.title) + '</b></div><div class="row"><b style="color:var(--ink);font-size:15px">' + esc(s.day) + (s.minutes ? ' · ' + s.minutes + ' min' : '') + (s.practiceMode ? ' · practice mode' : '') + '</b><span class="status ' + r.mastery + '">' + esc(m.status) + '</span></div>' +
         '<div class="facts"><div><strong>' + r.diagnostic + '/3</strong><span>before teaching</span></div><div><strong>' + r.firstTry + '/' + r.practised + '</strong><span>practice, first try</span></div><div><strong>' + r.check + '/3</strong><span>alone, no hints</span></div></div>' +
         '<p><b>Help needed.</b> ' + esc(m.help) + ' (Nudges: ' + r.hints[0] + '. Bigger hints: ' + r.hints[1] + '. Worked examples: ' + r.hints[2] + '.)</p>' +
         (m.top.length ? '<p><b>What tripped them up.</b></p><ul>' + m.top.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p><b>What tripped them up.</b> Nothing this time.</p>') +
         '<p><b>Try this away from the screen.</b> ' + esc(m.offline) + '</p><p class="fine">' + esc(m.next) + '</p></div>';
     });
+    if (d.showCosts) {
     var tot = d.sessions.reduce(function (t, s) { return { usd: t.usd + s.cost.usd + s.cost.voiceUsd, n: t.n + (s.finished ? 1 : 0) }; }, { usd: 0, n: 0 });
     h += '<h2>Running cost</h2><p class="fine">For testing only. Parents will not see this section. Model: ' + esc(d.pricing.model) + ' at $' + d.pricing.inUsdPerMTok + ' in and $' + d.pricing.outUsdPerMTok + ' out per million tokens. The paid voice is charged per character the first time a line is spoken; repeated lines are stored and free. Listening uses the browser and costs nothing.</p><div class="card scroll"><table><thead><tr><th>Session</th><th>AI on</th><th>Turns</th><th>Said aloud</th><th>AI calls</th><th>Fell back</th><th>Tokens in/out</th><th>Avg ms</th><th>AI cost</th><th>Voice used</th><th>Voice cost</th></tr></thead><tbody>' +
       d.sessions.map(function (s) { var c = s.cost; return '<tr><td>' + esc(s.day) + (s.finished ? '' : ' (unfinished)') + '</td><td>' + (s.aiOn ? 'yes' : 'no') + '</td><td>' + c.turns + '</td><td>' + c.voiceTurns + '</td><td>' + c.aiCalls + '</td><td>' + c.fallbacks + '</td><td>' + c.inTokens + ' / ' + c.outTokens + '</td><td>' + (c.avgLatencyMs || '–') + '</td><td>$' + c.usd.toFixed(5) + '</td><td>' + c.voiceChars + ' chars</td><td>$' + c.voiceUsd.toFixed(4) + '</td></tr>'; }).join('') +
       '</tbody></table></div><p class="fine">Average AI and voice cost per finished session so far: <b>$' + (tot.n ? (tot.usd / tot.n).toFixed(5) : '0.00000') + '</b>' + (d.pricing.usdToGbp ? ' (about ' + (tot.n ? (tot.usd / tot.n * d.pricing.usdToGbp * 100).toFixed(3) : '0') + 'p)' : '') + '.</p>';
+    }
     out.innerHTML = h;
   }).catch(function () { lead.textContent = 'The report could not be loaded. Check the connection.'; });
 })();

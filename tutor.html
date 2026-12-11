@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Ari Tutor – Fractions</title>
+  <title>Ari Tutor</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFF8F3">
   <meta name="color-scheme" content="light">
@@ -58,6 +58,11 @@
     .foot a { color: var(--brown-mid); }
     .result { text-align: center; }
     .score { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 54px; color: var(--orange-dark); line-height: 1; margin: 6px 0; }
+    #skills { display: grid; gap: 8px; margin: 6px 0 10px; }
+    .skill { font: inherit; text-align: left; background: #fff; border: 2px solid var(--peach-warm); border-radius: 16px; padding: 12px 14px; cursor: pointer; display: grid; gap: 2px; min-height: 56px; }
+    .skill b { font-family: 'Fredoka', sans-serif; font-size: 18px; color: var(--ink); }
+    .skill span { font-size: 14px; color: var(--brown-mid); }
+    .skill[aria-checked="true"] { border-color: var(--orange-dark); background: var(--peach-mid); }
     [hidden] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .msg, .mic.live { animation: none; } }
   </style>
@@ -72,18 +77,20 @@
 
     <section id="locked" hidden>
       <h1>Ari Tutor isn't open yet.</h1>
-      <p>It is in private testing. If you were given a test link, open that link again on this device.</p>
+      <p>It is in private testing. If you were given a test link, open that link again on this device. If you have an account, <a href="/account.html">sign in</a>.</p>
       <p><a href="/">Back to the home page</a></p>
     </section>
 
     <section id="intro" hidden>
-      <h1>Fractions with Ari</h1>
+      <h1>Maths with Ari</h1>
       <div class="card">
-        <p><b>For the grown-up.</b> This is a test version of Ari Tutor. Ari is an AI, not a person. It teaches one skill today: finding a fraction of an amount.</p>
+        <p><b>For the grown-up.</b> This is a test version of Ari Tutor. Ari is an AI, not a person. Each session teaches one skill. Pick today's below.</p>
         <p>A session takes about fifteen minutes. The questions and marking are done by ordinary software. The AI only words the hints.</p>
         <p id="voiceNote">Voice is optional. If you turn on the microphone, your browser's own speech service turns speech into text, which may send audio to the browser maker. Ari does not record or keep audio.</p>
       </div>
-      <button class="btn" id="startBtn" type="button">Start today's session</button>
+      <div id="skills" role="radiogroup" aria-label="Choose a skill"></div>
+      <p class="fine" id="allow" style="font-size:14.5px"></p>
+      <button class="btn" id="startBtn" type="button" disabled>Start today's session</button>
       <p id="startErr" role="alert" style="margin-top:12px"></p>
     </section>
 
@@ -117,13 +124,13 @@
   // ---- access: a test key in the link, remembered on this device ----
   var params = new URLSearchParams(location.search);
   if (params.get('key')) { store.set('ari_tutor_key', params.get('key')); history.replaceState(null, '', location.pathname); }
-  var KEY = store.get('ari_tutor_key');
-  if (!KEY) { $('locked').hidden = false; return; }
-  var FAMILY = store.get('ari_family');
-  if (!FAMILY) { FAMILY = crypto.randomUUID(); store.set('ari_family', FAMILY); }
+  // Two ways in: a tester's key, or a signed-in parent account (a cookie the page cannot read).
+  var KEY = store.get('ari_tutor_key'), FAMILY = null;
+  if (KEY) { FAMILY = store.get('ari_family'); if (!FAMILY) { FAMILY = crypto.randomUUID(); store.set('ari_family', FAMILY); } }
+  function H(extra) { var h = extra || {}; if (KEY) h['x-ari-key'] = KEY; return h; }
 
   function api(path, body) {
-    return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-ari-key': KEY }, body: JSON.stringify(body) })
+    return fetch(path, { method: 'POST', headers: H({ 'content-type': 'application/json' }), body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
   }
 
@@ -132,7 +139,7 @@
   var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   function forSpeech(t) {
     return t.replace(/(\d+)\/(\d+)/g, function (m, a, b) { return NAMES[b] ? NUM[a] + ' ' + NAMES[b][a === '1' ? 0 : 1] : a + ' over ' + b; })
-      .replace(/÷/g, ' divided by ').replace(/×/g, ' times ').replace(/=/g, ' equals ');
+      .replace(/(\d+):(\d+)/g, '$1 to $2').replace(/÷/g, ' divided by ').replace(/×/g, ' times ').replace(/=/g, ' equals ');
   }
   var canSpeak = 'speechSynthesis' in window, voiceOn = false, usedVoice = false;
   function browserSpeak(lines) {
@@ -152,7 +159,7 @@
     if (playing || !queue.length) return;
     playing = true; var text = queue.shift(), mine = gen;
     var done = function () { if (mine !== gen) return; playing = false; pump(); };
-    fetch('/api/voice/say', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ari-key': KEY }, body: JSON.stringify({ engine: VOICE[0], speaker: VOICE[1], text: forSpeech(text), session: SESSION }) })
+    fetch('/api/voice/say', { method: 'POST', headers: H({ 'content-type': 'application/json' }), body: JSON.stringify({ engine: VOICE[0], speaker: VOICE[1], text: forSpeech(text), session: SESSION }) })
       .then(function (r) { if (!r.ok) throw new Error('voice'); return r.blob(); })
       .then(function (b) { if (mine !== gen) return; player.onended = done; player.onerror = done; player.src = URL.createObjectURL(b); return player.play(); })
       .catch(function () { if (mine !== gen) return; browserSpeak([text]); done(); });
@@ -266,10 +273,27 @@
     kid(v); send({ answer: v });
   });
 
-  $('intro').hidden = false;
+  // Skill picker: every skill with how the child last got on, and the suggested one preselected.
+  var SKILL = null, BEST = { secure: 'Can do this', nearly: 'Nearly there', developing: 'Still learning' };
+  function choose(id) { SKILL = id; [].forEach.call(document.querySelectorAll('.skill'), function (b) { b.setAttribute('aria-checked', String(b.dataset.id === id)); }); $('startBtn').disabled = false; }
+  fetch('/api/tutor/skills' + (FAMILY ? '?family=' + FAMILY : ''), { headers: H() }).then(function (r) {
+    if (r.status === 401) { if (KEY) { $('locked').hidden = false; } else { location.replace('/account.html'); } throw 0; }
+    return r.json();
+  }).then(function (d) {
+    $('intro').hidden = false;
+    d.skills.forEach(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'skill'; b.dataset.id = s.id; b.setAttribute('role', 'radio');
+      b.innerHTML = '<b></b><span></span>'; b.querySelector('b').textContent = s.short;
+      b.querySelector('span').textContent = (s.best ? BEST[s.best] : 'Not tried yet') + (s.id === d.recommended ? ' · suggested today' : '');
+      b.addEventListener('click', function () { choose(s.id); }); $('skills').appendChild(b);
+    });
+    choose(d.recommended);
+    var a = d.allowance; $('allow').textContent = a.capped ? "Today's tutoring sessions are used up, so this one will be practice mode with ready-made hints." : 'Sessions left this month: ' + Math.max(0, a.capMonth - a.usedMonth) + ' of ' + a.capMonth + '.';
+  }).catch(function (e) { if (e !== 0) { $('intro').hidden = false; $('startErr').textContent = 'Ari could not load. Check the connection and refresh.'; } });
+
   $('startBtn').addEventListener('click', function () {
     var btn = this; btn.disabled = true; $('startErr').textContent = '';
-    api('/api/tutor/start', { family: FAMILY }).then(function (res) {
+    api('/api/tutor/start', { family: FAMILY, skill: SKILL }).then(function (res) {
       if (res.status === 401) { $('intro').hidden = true; $('locked').hidden = false; return; }
       if (res.error) { btn.disabled = false; $('startErr').textContent = 'Ari could not start. Please try again in a moment.'; return; }
       SESSION = res.session; $('intro').hidden = true; $('lesson').hidden = false; render(res.step);

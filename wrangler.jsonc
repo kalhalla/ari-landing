@@ -20,6 +20,14 @@
   ],
   "vars": {
     // Fair-use allowance. Launch value for CAP_PER_DAY is 1; it is 3 while testing.
+    // Parent accounts. SIGNUPS_OPEN stays "0" until the tutor is cleared to open to the public;
+    // testers can still create accounts with the preview key.
+    "SIGNUPS_OPEN": "0",
+    // Stripe payment link for Ari Tutor (£4.99 a month, 30-day free trial), its id (plink_...),
+    // and the customer portal login link. Empty until they exist.
+    "TUTOR_CHECKOUT_URL": "",
+    "TUTOR_PAYMENT_LINK_ID": "",
+    "STRIPE_PORTAL_URL": "",
     "CAP_PER_DAY": "3",
     "CAP_PER_MONTH": "20",
     "AI_MODEL": "claude-haiku-5-5",

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ari Tutor – Your account</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFF8F3">
+  <meta name="color-scheme" content="light">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mint: #DDF3EC; --mint-dark: #1F7566; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+    body { font-family: 'Nunito', sans-serif; background: var(--peach-light); color: var(--brown-dark); }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
+    nav { padding: 14px 0; }
+    .logo { font-family: 'Fredoka', sans-serif; font-size: 26px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; color: var(--brown-dark); text-decoration: none; }
+    .logo-icon { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--orange), var(--orange-dark)); display: grid; place-items: center; font-size: 18px; }
+    .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--orange-dark); }
+    h1 { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: clamp(28px, 7vw, 38px); line-height: 1.08; color: var(--ink); margin: 6px 0 12px; }
+    p { font-size: 16.5px; line-height: 1.5; color: var(--brown-mid); margin-bottom: 10px; }
+    p b { color: var(--ink); }
+    .card { background: #fff; border-radius: 20px; padding: 18px; margin: 12px 0; }
+    label { display: block; font-weight: 800; font-size: 15px; color: var(--ink); margin: 12px 0 5px; }
+    input[type="email"], input[type="password"] { width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: var(--peach-light); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; min-height: 50px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; font-size: 15px; color: var(--brown-dark); margin: 14px 0 4px; }
+    .check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--orange-dark); flex: none; }
+    .btn { display: inline-block; font: inherit; font-weight: 800; font-size: 18px; color: #fff; background: var(--orange-dark); border: none; border-radius: 999px; padding: 14px 24px; box-shadow: 0 4px 0 #B9481A; cursor: pointer; min-height: 52px; text-decoration: none; margin-top: 14px; }
+    .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .link { font: inherit; font-weight: 800; font-size: 15px; color: var(--orange-dark); background: none; border: none; text-decoration: underline; cursor: pointer; padding: 8px 0; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .err { color: #B3261E; font-weight: 700; min-height: 22px; margin-top: 10px; }
+    .pill { display: inline-block; font-weight: 800; font-size: 14px; border-radius: 999px; padding: 5px 12px; background: var(--peach-mid); color: var(--ink); }
+    .pill.on { background: var(--mint); color: var(--mint-dark); }
+    .fine { font-size: 14px; }
+    footer { margin-top: 30px; font-size: 14px; color: var(--brown-mid); }
+    footer a { color: var(--brown-mid); margin-right: 14px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav><a class="logo" href="/"><div class="logo-icon">🦉</div>Ari</a></nav>
+    <div class="eyebrow">Ari Tutor · For parents and carers</div>
+
+    <section id="loading"><h1>One moment…</h1></section>
+
+    <section id="closed" hidden>
+      <h1>Ari Tutor isn't open yet.</h1>
+      <p>It is being built now. Join the founding list and we'll write to you when it opens. Founding families get the first month free.</p>
+      <a class="btn" href="/#signup">Join the founding list</a>
+      <p style="margin-top:18px">Already have an account? <button class="link" id="toLogin2" type="button">Sign in</button></p>
+    </section>
+
+    <section id="auth" hidden>
+      <h1 id="authTitle">Create your account</h1>
+      <p id="authLead">This account is for you, the parent or carer. We never ask for your child's name, age or school.</p>
+      <form class="card" id="authForm" novalidate>
+        <label for="email">Your email address</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="password" id="pwLabel">Choose a password (8 characters or more)</label>
+        <input id="password" type="password" autocomplete="new-password" minlength="8" required>
+        <label class="check" id="adultRow"><input id="adult" type="checkbox"> <span>I am 18 or over, and I am the child's parent or carer.</span></label>
+        <button class="btn" id="authBtn" type="submit">Create account</button>
+        <div class="err" id="authErr" role="alert"></div>
+      </form>
+      <p><span id="swapText">Already have an account?</span> <button class="link" id="swap" type="button">Sign in</button></p>
+      <p class="fine">Forgotten your password? Email hello@learnwithari.co.uk from the address on your account.</p>
+    </section>
+
+    <section id="pay" hidden>
+      <h1>Start your free month</h1>
+      <p>Signed in as <b class="who"></b>.</p>
+      <div class="card">
+        <p><b>Ari Tutor, £4.99 a month.</b> Your first month is free. After that it renews each month until you cancel, and you can cancel at any time.</p>
+        <p>You get a tutoring session every school day, up to 20 a month, and a report after each one.</p>
+        <p class="fine">Payment is taken by Stripe. We never see your card number.</p>
+        <a class="btn" id="checkout" href="#">Start free month</a>
+        <p class="err" id="payNote"></p>
+      </div>
+      <button class="link out" type="button">Sign out</button>
+    </section>
+
+    <section id="waiting" hidden>
+      <h1>Thank you. Setting things up…</h1>
+      <p>We're waiting for Stripe to confirm. This usually takes a few seconds.</p>
+      <p class="err" id="waitNote"></p>
+    </section>
+
+    <section id="home" hidden>
+      <h1>Your account</h1>
+      <p>Signed in as <b class="who"></b>. <span class="pill on" id="status"></span></p>
+      <div class="card">
+        <p><b>Ready when your child is.</b> A session takes about fifteen minutes. Sit with them for the first one.</p>
+        <a class="btn" href="/tutor.html">Start a session</a>
+        <a class="btn ghost" href="/report.html">Parent report</a>
+      </div>
+      <p><a id="portal" href="#" hidden>Manage or cancel your subscription</a></p>
+      <button class="link out" type="button">Sign out</button>
+    </section>
+
+    <footer><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></footer>
+  </div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = null; try { KEY = localStorage.getItem('ari_tutor_key'); } catch (e) {}
+  var params = new URLSearchParams(location.search), paid = params.get('paid') === '1', mode = 'signup', polls = 0;
+  var SECTIONS = ['loading', 'closed', 'auth', 'pay', 'waiting', 'home'];
+  function show(id) { SECTIONS.forEach(function (s) { $(s).hidden = s !== id; }); }
+  function call(path, body) {
+    var h = { 'content-type': 'application/json' }; if (KEY) h['x-ari-key'] = KEY;
+    return fetch(path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json().then(function (j) { j.http = r.status; return j; }); });
+  }
+  function setMode(m) {
+    mode = m; var up = m === 'signup';
+    $('authTitle').textContent = up ? 'Create your account' : 'Sign in';
+    $('authLead').hidden = !up; $('adultRow').hidden = !up;
+    $('pwLabel').textContent = up ? 'Choose a password (8 characters or more)' : 'Password';
+    $('password').autocomplete = up ? 'new-password' : 'current-password';
+    $('authBtn').textContent = up ? 'Create account' : 'Sign in';
+    $('swapText').textContent = up ? 'Already have an account?' : 'New here?';
+    $('swap').textContent = up ? 'Sign in' : 'Create an account';
+    $('authErr').textContent = ''; show('auth');
+  }
+  var STATUS = { trialing: 'Free month', active: 'Active', past_due: 'Payment being retried' };
+  function render(me) {
+    [].forEach.call(document.querySelectorAll('.who'), function (e) { e.textContent = me.email || ''; });
+    if (!me.signedIn) { if (me.signupsOpen || KEY) setMode('signup'); else show('closed'); return; }
+    if (me.access) {
+      $('status').textContent = STATUS[me.status] || me.status;
+      if (me.portalUrl) { $('portal').hidden = false; $('portal').href = me.portalUrl; }
+      show('home'); if (paid) history.replaceState(null, '', location.pathname); return;
+    }
+    if (paid && polls < 20) { show('waiting'); polls++; setTimeout(load, 1500); return; }
+    if (paid) { show('waiting'); $('waitNote').textContent = "This is taking longer than usual. Refresh in a minute. If it still hasn't worked, email hello@learnwithari.co.uk and we'll sort it out."; return; }
+    if (me.checkoutUrl) $('checkout').href = me.checkoutUrl; else { $('checkout').hidden = true; $('payNote').textContent = 'Payment is not switched on yet. We will email you when Ari Tutor opens.'; }
+    show('pay');
+  }
+  function load() { call('/api/account/me').then(render).catch(function () { show('auth'); $('authErr').textContent = 'No connection. Check the internet and refresh.'; }); }
+
+  var ERR = { bad_email: 'That email address does not look right.', bad_password: 'Use a password of 8 characters or more.', adult_required: 'Please confirm you are 18 or over and the child\'s parent or carer.', exists: 'There is already an account with that email. Sign in below.', bad_login: 'That email and password do not match.', too_many: 'Too many tries. Wait fifteen minutes and try again.', closed: 'Ari Tutor is not open for new accounts yet.' };
+  $('authForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var btn = $('authBtn'); btn.disabled = true; $('authErr').textContent = '';
+    var body = { email: $('email').value, password: $('password').value }; if (mode === 'signup') body.adult = $('adult').checked;
+    call('/api/account/' + mode, body).then(function (j) { btn.disabled = false; if (j.error) { $('authErr').textContent = ERR[j.error] || 'Something went wrong. Please try again.'; return; } $('password').value = ''; render(j); })
+      .catch(function () { btn.disabled = false; $('authErr').textContent = 'No connection. Please try again.'; });
+  });
+  $('swap').addEventListener('click', function () { setMode(mode === 'signup' ? 'login' : 'signup'); });
+  $('toLogin2').addEventListener('click', function () { setMode('login'); });
+  [].forEach.call(document.querySelectorAll('.out'), function (b) { b.addEventListener('click', function () { call('/api/account/logout', {}).then(load); }); });
+  load();
+})();
+</script>
+</body>
+</html>
