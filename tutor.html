@@ -135,22 +135,42 @@
       .replace(/÷/g, ' divided by ').replace(/×/g, ' times ').replace(/=/g, ' equals ');
   }
   var canSpeak = 'speechSynthesis' in window, voiceOn = false, usedVoice = false;
-  function speak(lines) {
-    if (!voiceOn || !canSpeak) return;
+  function browserSpeak(lines) {
+    if (!canSpeak) return;
     lines.forEach(function (t) {
       var u = new SpeechSynthesisUtterance(forSpeech(t)); u.lang = 'en-GB'; u.rate = 0.95;
       var v = speechSynthesis.getVoices().filter(function (x) { return x.lang === 'en-GB'; })[0]; if (v) u.voice = v;
       speechSynthesis.speak(u);
     });
   }
-  if (canSpeak) {
-    $('voiceBtn').hidden = false;
-    $('voiceBtn').addEventListener('click', function () {
-      voiceOn = !voiceOn; this.setAttribute('aria-pressed', String(voiceOn));
-      this.textContent = voiceOn ? "🔊 Ari's voice: on" : "🔈 Ari's voice: off";
-      if (!voiceOn) speechSynthesis.cancel(); else speak(['Hello. I will read things out for you.']);
-    });
+  // Ari's voice is a recorded-quality voice fetched from the server, one line at a time and in
+  // order. If a line cannot be fetched, the device's own voice reads that line instead.
+  var VOICE = (store.get('ari_voice') || 'aura-2:pandora').split(':'), player = new Audio(), queue = [], playing = false, gen = 0;
+  var SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function stopVoice() { gen++; queue = []; playing = false; try { player.pause(); } catch (e) {} if (canSpeak) speechSynthesis.cancel(); }
+  function pump() {
+    if (playing || !queue.length) return;
+    playing = true; var text = queue.shift(), mine = gen;
+    var done = function () { if (mine !== gen) return; playing = false; pump(); };
+    fetch('/api/voice/say', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ari-key': KEY }, body: JSON.stringify({ engine: VOICE[0], speaker: VOICE[1], text: forSpeech(text), session: SESSION }) })
+      .then(function (r) { if (!r.ok) throw new Error('voice'); return r.blob(); })
+      .then(function (b) { if (mine !== gen) return; player.onended = done; player.onerror = done; player.src = URL.createObjectURL(b); return player.play(); })
+      .catch(function () { if (mine !== gen) return; browserSpeak([text]); done(); });
   }
+  function speak(lines) {
+    if (!voiceOn) return;
+    if (VOICE[0] === 'browser') { browserSpeak(lines); return; }
+    queue = queue.concat(lines); pump();
+  }
+  $('voiceBtn').hidden = false;
+  $('voiceBtn').addEventListener('click', function () {
+    voiceOn = !voiceOn; this.setAttribute('aria-pressed', String(voiceOn));
+    this.textContent = voiceOn ? "🔊 Ari's voice: on" : "🔈 Ari's voice: off";
+    if (!voiceOn) { stopVoice(); return; }
+    // Playing a silent clip inside the tap lets phones play Ari's later lines without another tap.
+    try { player.src = SILENCE; var p = player.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    speak(['Hello. I will read things out for you.']);
+  });
 
   // ---- voice in: say the answer; the child still presses Check ----
   var WORDS = { zero: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -169,7 +189,7 @@
       if (rec) { rec.stop(); return; }
       rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = false; rec.maxAlternatives = 3;
       $('micBtn').classList.add('live'); $('heard').textContent = 'Listening…';
-      if (canSpeak) speechSynthesis.cancel();
+      stopVoice();
       rec.onresult = function (e) {
         var n = null; for (var i = 0; i < e.results[0].length && n === null; i++) n = heardNumber(e.results[0][i].transcript);
         if (n !== null) { $('ans').value = n; usedVoice = true; $('heard').textContent = 'I heard ' + n + '. Press Check if that is right.'; }

@@ -63,6 +63,9 @@
       <textarea id="text" aria-label="Edit the line" maxlength="400"></textarea>
 
       <h2>Ari speaking</h2>
+      <p><label for="use"><b>Voice the tutor uses on this device:</b></label></p>
+      <select id="use" style="margin-bottom:6px"><option value="browser:">Browser voice (free)</option></select>
+      <p class="fine" id="useNote"></p>
       <div class="row" id="browserRow">
         <div class="top"><b class="name">Browser voice (what the tutor uses now)</b><span class="price">free</span></div>
         <div class="voices"><button type="button" id="browserPlay">▶ Play</button></div>
@@ -121,6 +124,10 @@
   // Paid voices that run on the Cloudflare account
   fetch('/api/voice/engines', { headers: H }).then(function (r) { if (r.status === 401) throw 0; return r.json(); }).then(function (d) {
     $('app').hidden = false;
+    var use = $('use'), saved = null; try { saved = localStorage.getItem('ari_voice'); } catch (e) {}
+    Object.keys(d.engines).forEach(function (id) { d.engines[id].speakers.forEach(function (sp) { var o = document.createElement('option'); o.value = id + ':' + sp; o.textContent = d.engines[id].label.split(' (')[0] + ' · ' + sp.charAt(0).toUpperCase() + sp.slice(1); use.appendChild(o); }); });
+    use.value = saved || 'aura-2:pandora';
+    use.addEventListener('change', function () { try { localStorage.setItem('ari_voice', this.value); } catch (e) {} $('useNote').textContent = 'Saved. The tutor will use this voice next time you start a session here.'; });
     Object.keys(d.engines).forEach(function (id) {
       var e = d.engines[id], row = document.createElement('div'); row.className = 'row';
       row.innerHTML = '<div class="top"><b class="name">' + e.label + '</b><span class="price">$' + e.usdPer1kChars + ' per 1,000 characters</span></div><div class="voices"></div><div class="stat"></div>';

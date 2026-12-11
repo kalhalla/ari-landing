@@ -133,7 +133,7 @@ async function report(req, env) {
   if (!UUID.test(family)) return json({ error: 'bad_family' }, 400);
   const al = await allowance(env, family);
   const { results } = await env.DB.prepare(
-    `SELECT s.id, s.day, s.started_at, s.ended_at, s.counted, s.ai, s.result,
+    `SELECT s.id, s.day, s.started_at, s.ended_at, s.counted, s.ai, s.result, s.voice_chars, s.voice_usd,
             COUNT(t.id) AS turns, SUM(t.voice) AS voice_turns, SUM(t.model IS NOT NULL) AS ai_calls, SUM(t.fallback) AS fallbacks,
             SUM(t.in_tokens) AS in_tokens, SUM(t.out_tokens) AS out_tokens, AVG(NULLIF(t.latency_ms, 0)) AS latency
      FROM sessions s LEFT JOIN turns t ON t.session_id = s.id WHERE s.family_id = ?1 GROUP BY s.id ORDER BY s.started_at DESC LIMIT 30`).bind(family).all();
@@ -145,7 +145,7 @@ async function report(req, env) {
       day: s.day, finished: !!s.ended_at, practiceMode: !s.counted, aiOn: !!s.ai,
       minutes: s.ended_at ? Math.max(1, Math.round((Date.parse(s.ended_at) - Date.parse(s.started_at)) / 60000)) : null,
       result, summary: result ? E.parentSummary(result) : null,
-      cost: { turns: s.turns || 0, voiceTurns: s.voice_turns || 0, aiCalls: s.ai_calls || 0, fallbacks: s.fallbacks || 0, inTokens: s.in_tokens || 0, outTokens: s.out_tokens || 0, avgLatencyMs: Math.round(s.latency || 0), usd, pence: usd * fx * 100 },
+      cost: { turns: s.turns || 0, voiceTurns: s.voice_turns || 0, aiCalls: s.ai_calls || 0, fallbacks: s.fallbacks || 0, inTokens: s.in_tokens || 0, outTokens: s.out_tokens || 0, avgLatencyMs: Math.round(s.latency || 0), usd, pence: usd * fx * 100, voiceChars: s.voice_chars || 0, voiceUsd: s.voice_usd || 0 },
     };
   });
   return json({ objective: E.OBJECTIVE, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
@@ -180,14 +180,28 @@ async function synth(env, engine, speaker, text) {
   const bytes = await toBytes(await env.AI.run(v.model, engine === 'aura-2' ? { text, speaker: who, encoding: 'mp3' } : { text, speaker: who }));
   return { bytes, ms: Date.now() - t0, type: audioType(bytes), usd: (text.length / 1000) * v.usdPer1kChars, speaker: who };
 }
-async function voiceSay(req, env) {
+async function sha(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// Speaks one line. Clips are cached by voice and exact wording, so a line that has been
+// spoken before costs nothing. A cache miss made during a lesson is added to that session's voice cost.
+async function voiceSay(req, env, ctx) {
   const body = await req.json().catch(() => ({}));
   const text = String(body.text || '').slice(0, 400).trim();
   if (!text) return json({ error: 'no_text' }, 400);
-  if (!VOICES[body.engine]) return json({ error: 'unknown_engine' }, 400);
+  const v = VOICES[body.engine];
+  if (!v) return json({ error: 'unknown_engine' }, 400);
+  const who = v.speakers.includes(body.speaker) ? body.speaker : v.speakers[0];
+  const cacheKey = `https://www.learnwithari.co.uk/__voice/${body.engine}/${who}/${await sha(text)}`;
+  const base = { 'cache-control': 'no-store', 'x-ari-chars': String(text.length) };
   try {
-    const a = await synth(env, body.engine, body.speaker, text);
-    return new Response(a.bytes, { headers: { 'content-type': a.type, 'cache-control': 'no-store', 'x-ari-ms': String(a.ms), 'x-ari-usd': a.usd.toFixed(6), 'x-ari-chars': String(text.length) } });
+    const hit = await caches.default.match(cacheKey);
+    if (hit) return new Response(hit.body, { headers: { ...base, 'content-type': hit.headers.get('content-type') || 'audio/mpeg', 'x-ari-cache': 'hit', 'x-ari-ms': '0', 'x-ari-usd': '0.000000' } });
+    const a = await synth(env, body.engine, who, text);
+    ctx.waitUntil(caches.default.put(cacheKey, new Response(a.bytes.slice(), { headers: { 'content-type': a.type, 'cache-control': 'public, max-age=2592000' } })));
+    if (UUID.test(body.session || '')) ctx.waitUntil(env.DB.prepare(`UPDATE sessions SET voice_chars = voice_chars + ?1, voice_usd = voice_usd + ?2 WHERE id = ?3`).bind(text.length, a.usd, body.session).run());
+    return new Response(a.bytes, { headers: { ...base, 'content-type': a.type, 'x-ari-cache': 'miss', 'x-ari-ms': String(a.ms), 'x-ari-usd': a.usd.toFixed(6) } });
   } catch (e) { console.error('voice say', e); return json({ error: 'engine_failed', detail: String(e && e.message || e).slice(0, 300) }, 502); }
 }
 // Audio is passed to the speech model and not stored.
@@ -212,7 +226,7 @@ async function voiceSelfTest(env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (!keyOk(req, env)) return json({ error: 'locked' }, 401);
@@ -221,7 +235,7 @@ export default {
       if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env);
       if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env);
       if (pathname === '/api/voice/engines' && req.method === 'GET') return json({ engines: VOICES });
-      if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env);
+      if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env, ctx);
       if (pathname === '/api/voice/hear' && req.method === 'POST') return await voiceHear(req, env);
       if (pathname === '/api/voice/selftest' && req.method === 'GET') return await voiceSelfTest(env);
       return json({ error: 'not_found' }, 404);
