@@ -13,3 +13,4 @@ CREATE TABLE IF NOT EXISTS turns (
   model TEXT, in_tokens INTEGER DEFAULT 0, out_tokens INTEGER DEFAULT 0, latency_ms INTEGER DEFAULT 0, fallback INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS turns_session ON turns (session_id);
+CREATE TABLE IF NOT EXISTS counters (day TEXT NOT NULL, event TEXT NOT NULL, source TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, event, source));

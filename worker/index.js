@@ -151,6 +151,18 @@ async function report(req, env) {
   return json({ objective: E.OBJECTIVE, allowance: al, sessions, pricing: { model: env.AI_MODEL || 'claude-haiku-5-5', inUsdPerMTok: pin, outUsdPerMTok: pout, usdToGbp: fx } });
 }
 
+// Public, anonymous counters for the home page. Stores a day, an event name and the tagged
+// link the visit came from. No IP address, cookie or identifier is read or stored.
+const EVENTS = ['home_view', 'cta_click', 'demo_try', 'demo_done', 'signup'];
+async function hit(req, env) {
+  try {
+    const b = await req.json();
+    const source = String(b.source || 'direct').toLowerCase().replace(/[^a-z0-9_/.-]/g, '').slice(0, 40) || 'direct';
+    if (EVENTS.includes(b.event)) await env.DB.prepare(`INSERT INTO counters (day, event, source, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (day, event, source) DO UPDATE SET n = n + 1`).bind(londonDay(), b.event, source).run();
+  } catch (e) { /* counting must never break the page */ }
+  return new Response(null, { status: 204 });
+}
+
 // ---- Voice test (private): compare paid voices against the free browser voice ----
 // Only engines that run on this Cloudflare account are wired up. Others need their own keys.
 const VOICES = {
@@ -229,11 +241,13 @@ export default {
   async fetch(req, env, ctx) {
     const { pathname } = new URL(req.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (pathname === '/api/hit' && req.method === 'POST') return await hit(req, env);
     if (!keyOk(req, env)) return json({ error: 'locked' }, 401);
     try {
       if (pathname === '/api/tutor/start' && req.method === 'POST') return await startSession(req, env);
       if (pathname === '/api/tutor/answer' && req.method === 'POST') return await answerSession(req, env);
       if (pathname === '/api/tutor/report' && req.method === 'GET') return await report(req, env);
+      if (pathname === '/api/stats' && req.method === 'GET') return json({ since: '2026-12-11', counts: (await env.DB.prepare(`SELECT day, event, source, n FROM counters ORDER BY day DESC, event, n DESC LIMIT 500`).all()).results });
       if (pathname === '/api/voice/engines' && req.method === 'GET') return json({ engines: VOICES });
       if (pathname === '/api/voice/say' && req.method === 'POST') return await voiceSay(req, env, ctx);
       if (pathname === '/api/voice/hear' && req.method === 'POST') return await voiceHear(req, env);

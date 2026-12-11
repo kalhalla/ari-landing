@@ -8,6 +8,12 @@
   <meta property="og:title" content="A private maths tutor for the price of a coffee">
   <meta property="og:description" content="Ari is an AI maths tutor for Years 3 to 6. Hints, not answers. £4.99 a month. Join the founding list.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.learnwithari.co.uk/">
+  <meta property="og:image" content="https://www.learnwithari.co.uk/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://www.learnwithari.co.uk/">
   <meta name="theme-color" content="#FFF8F3">
   <meta name="color-scheme" content="light">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +79,28 @@
     a { color: inherit; }
     footer { margin-top: 40px; display: flex; justify-content: space-between; font-size: 14px; color: var(--brown-mid); }
     footer a { color: var(--brown-mid); margin-right: 14px; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin: 0 .12em; font-size: .92em; font-weight: 800; }
+    .frac i { font-style: normal; padding: 0 .18em; }
+    .frac i:first-child { border-bottom: .09em solid currentColor; padding-bottom: .06em; margin-bottom: .06em; }
+    .demo #demoLog { display: grid; gap: 8px; }
+    .demo .ok p { background: #DDF3EC !important; }
+    .demo form { display: flex; gap: 8px; margin-top: 6px; }
+    .demo input { flex: 1; min-width: 0; font: inherit; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 24px; text-align: center; color: var(--ink); background: var(--peach-light); border: 2px solid var(--ink); border-radius: 14px; padding: 8px; min-height: 50px; }
+    .demo button { font: inherit; font-weight: 800; font-size: 17px; color: #fff; background: var(--ink); border: none; border-radius: 999px; padding: 0 22px; min-height: 50px; cursor: pointer; }
+    .demo input:focus-visible, .demo button:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    .demo .big { justify-self: start; margin-top: 6px; }
+    .dbar { margin: 4px 0; }
+    .dbar .cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+    .dbar .cells div { height: 44px; border-radius: 8px; background: var(--peach-light); border: 2px solid var(--peach-warm); display: grid; place-items: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 18px; color: var(--brown-mid); }
+    .dbar .cells div.on { background: var(--orange); border-color: var(--orange-dark); color: #fff; }
+    .dbar small { display: block; text-align: center; font-size: 13.5px; color: var(--brown-mid); margin-top: 5px; }
+    .sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255, 248, 243, .96); border-top: 1.5px solid var(--peach-warm); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 10px; transform: translateY(110%); transition: transform .25s ease; }
+    .sticky.show { transform: none; }
+    .sticky span { font-weight: 800; font-size: 14.5px; color: var(--ink); line-height: 1.25; }
+    .sticky a { flex: none; background: var(--orange-dark); color: #fff; font-weight: 800; font-size: 15.5px; text-decoration: none; border-radius: 999px; padding: 11px 18px; }
+    @media (min-width: 760px) { .sticky { display: none; } }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sticky { transition: none; } }
   </style>
 </head>
 <body>
@@ -104,16 +131,20 @@
       <div><b>Fifteen minutes, done</b><span>Short sessions on a phone, tablet or computer. No essays to type and no homework battles.</span></div>
     </div>
 
-    <h2>How Ari teaches</h2>
-    <p>A good tutor doesn't say "wrong, try again". They find out why. Here is the kind of exchange Ari is built for.</p>
-    <div class="talk" role="group" aria-label="An example of Ari tutoring">
-      <div class="ari"><div class="who">ARI</div><p>What is 3/4 of 20?</p></div>
-      <div class="kid"><div class="who">CHILD</div><p>5</p></div>
-      <div class="ari"><div class="who">ARI</div><p>You've found one quarter, and you found it correctly. How many quarters did the question ask for?</p></div>
-      <div class="kid"><div class="who">CHILD</div><p>Three. So 15!</p></div>
-      <div class="ari"><div class="who">ARI</div><p>That's it. Now one on your own: what is 2/5 of 30?</p></div>
+    <h2 id="try">Try one with Ari</h2>
+    <p>A good tutor doesn't say "wrong, try again". They find out why. Have a go yourself, or hand the phone to your child. Try getting it wrong.</p>
+    <div class="talk demo" id="demo">
+      <div id="demoLog" aria-live="polite">
+        <div class="ari"><div class="who">ARI</div><p>What is <span class="frac" role="img" aria-label="3 over 4"><i>3</i><i>4</i></span> of 20?</p></div>
+      </div>
+      <div id="demoBar"></div>
+      <form id="demoForm" autocomplete="off">
+        <input id="demoAns" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Your answer" placeholder="?">
+        <button type="submit">Check</button>
+      </form>
+      <a class="big" id="demoCta" href="#signup" hidden>Join the founding list</a>
     </div>
-    <p class="fine">An example of the method, not a recording. Ari Tutor is still being built.</p>
+    <p class="fine">This is one sample question with ready-made hints, running in your browser. Ari Tutor is still being built.</p>
 
     <h2>Built for Years 5 and 6</h2>
     <p>These are the years when maths gets harder and the gaps start to show. Ari goes deepest here, on the topics that trip children up before SATs:</p>
@@ -177,7 +208,55 @@
     </footer>
   </div>
 
+<div class="sticky" id="sticky"><span>AI maths tutor · £4.99 a month<br>First month free for founding families</span><a href="#signup">Join the list</a></div>
 <script>
+(function () {
+  'use strict';
+  // Anonymous counters: no cookies, no identifiers, just "this happened" and the tagged link.
+  var q0 = new URLSearchParams(location.search), SRC = (q0.get('utm_source') || 'direct') + (q0.get('utm_medium') ? '/' + q0.get('utm_medium') : '');
+  var sent = {};
+  window.ariHit = function (event) {
+    if (sent[event]) return; sent[event] = 1;
+    try { fetch('/api/hit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: event, source: SRC }), keepalive: true }); } catch (e) {}
+  };
+  ariHit('home_view');
+  window.addEventListener('message', function (e) { if (typeof e.data === 'string' && e.data.indexOf('Tally.FormSubmitted') !== -1) { ariHit('signup'); document.getElementById('sticky').classList.remove('show'); stickyOff = true; } });
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="#signup"]'); if (a) ariHit('cta_click'); });
+
+  // Sticky call to action on phones: appears after the first screen, hides at the sign-up form.
+  var sticky = document.getElementById('sticky'), stickyOff = false, signupEl = document.getElementById('signup');
+  function onScroll() {
+    if (stickyOff) return;
+    var r = signupEl.getBoundingClientRect(), atForm = r.top < innerHeight && r.bottom > 0;
+    sticky.classList.toggle('show', scrollY > 500 && !atForm);
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+
+  // Sample question: 3/4 of 20, with the same hint ladder the tutor uses.
+  var log = document.getElementById('demoLog'), form = document.getElementById('demoForm'), ans = document.getElementById('demoAns'), tries = 0, over = false;
+  function frac(t) { return t.replace(/(\d+)\/(\d+)/g, '<span class="frac" role="img" aria-label="$1 over $2"><i>$1</i><i>$2</i></span>'); }
+  function add(who, text, cls) { var d = document.createElement('div'); d.className = (who === 'ARI' ? 'ari' : 'kid') + (cls ? ' ' + cls : ''); d.innerHTML = '<div class="who">' + who + '</div><p></p>'; d.querySelector('p').innerHTML = who === 'ARI' ? frac(text) : ''; if (who !== 'ARI') d.querySelector('p').textContent = text; log.appendChild(d); }
+  function bar(reveal) { var c = ''; for (var i = 0; i < 4; i++) c += '<div class="' + (i < 3 ? 'on' : '') + '">' + (reveal ? 5 : '?') + '</div>'; document.getElementById('demoBar').innerHTML = '<div class="dbar" role="img" aria-label="A bar worth 20 split into 4 equal parts, 3 shaded"><div class="cells">' + c + '</div><small>20 altogether, in 4 equal parts. The orange parts are the ones we want.</small></div>'; }
+  function finish(lines, ok) {
+    over = true; lines.forEach(function (t, i) { add('ARI', t, ok && i === 0 ? 'ok' : ''); });
+    add('ARI', "That was one question. Ari Tutor will do this for a fifteen-minute session, then tell you what your child understood.");
+    form.hidden = true; document.getElementById('demoCta').hidden = false; ariHit('demo_done');
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); if (over) return;
+    var raw = ans.value.trim(); if (!raw) return;
+    var n = /^\d{1,4}$/.test(raw) ? Number(raw) : NaN; add('YOU', raw); ans.value = ''; ariHit('demo_try');
+    if (n === 15) { finish([tries ? "That's it. You went back, found the mistake and fixed it yourself." : 'Yes. You split 20 into quarters, then took three of them.'], true); return; }
+    tries++;
+    if (tries === 3) { bar(true); finish(["Let's do this one together.", 'The bottom number is 4, so split 20 into 4 equal parts: 20 ÷ 4 = 5.', 'The top number is 3, so take 3 of those parts: 3 × 5 = 15.', 'So 3/4 of 20 is 15.']); return; }
+    if (tries === 2) { bar(false); add('ARI', n === 5 ? 'One quarter of 20 is 5. The question wants 3 quarters. What is 3 lots of 5?' : 'One quarter of 20 is 20 ÷ 4. Work that out first, then multiply by 3.'); return; }
+    if (n === 5) add('ARI', "You've found one quarter of 20, and you found it correctly. How many quarters does the question ask for?");
+    else if (n > 20) add('ARI', 'That is bigger than 20, and a fraction of 20 has to be smaller than 20. What does the bottom number tell you to do first?');
+    else if (n === 14 || n === 16) add('ARI', 'Very close, and your method looks right. Check your working: what is 20 ÷ 4?');
+    else if (n === 17) add('ARI', 'It looks like you took a number away. Finding a fraction means sharing into equal parts. How many equal parts does the bottom number ask for?');
+    else add('ARI', 'Not quite. Take it in two steps. First, split 20 into 4 equal parts. How many are in each part?');
+  });
+})();
 (function () {
   'use strict';
   // Sign-up form: tag these as tutor founding-list sign-ups and forward the channel to Tally.
