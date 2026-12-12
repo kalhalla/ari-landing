@@ -160,7 +160,7 @@ async function report(req, env, auth) {
     `SELECT s.id, s.day, s.started_at, s.ended_at, s.counted, s.ai, s.result, s.voice_chars, s.voice_usd,
             COUNT(t.id) AS turns, SUM(t.voice) AS voice_turns, SUM(t.model IS NOT NULL) AS ai_calls, SUM(t.fallback) AS fallbacks,
             SUM(t.in_tokens) AS in_tokens, SUM(t.out_tokens) AS out_tokens, AVG(NULLIF(t.latency_ms, 0)) AS latency
-     FROM sessions s LEFT JOIN turns t ON t.session_id = s.id WHERE s.family_id = ?1 GROUP BY s.id ORDER BY s.started_at DESC LIMIT 30`).bind(family).all();
+     FROM sessions s LEFT JOIN turns t ON t.session_id = s.id WHERE s.family_id = ?1 AND s.state != '{}' GROUP BY s.id ORDER BY s.started_at DESC LIMIT 30`).bind(family).all();
   const pin = Number(env.PRICE_IN_USD_PER_MTOK || 0), pout = Number(env.PRICE_OUT_USD_PER_MTOK || 0), fx = Number(env.USD_TO_GBP || 0);
   const sessions = results.map((s) => {
     const result = s.result ? JSON.parse(s.result) : null;
@@ -274,6 +274,9 @@ export default {
       if (pathname === '/api/account/signup' && req.method === 'POST') return await A.signup(req, env, preview);
       if (pathname === '/api/account/login' && req.method === 'POST') return await A.login(req, env);
       if (pathname === '/api/account/logout' && req.method === 'POST') return await A.logout(req, env);
+      if (pathname === '/api/account/data' && req.method === 'GET') return await A.exportData(req, env);
+      if (pathname === '/api/account/delete-records' && req.method === 'POST') return await A.deleteRecords(req, env);
+      if (pathname === '/api/account/delete' && req.method === 'POST') return await A.deleteAccount(req, env);
       // The tutor: a paying (or trialling) parent account, or a tester with the preview key.
       const account = preview ? null : await A.currentAccount(req, env);
       const auth = { preview, account: A.hasAccess(account) ? account : null };

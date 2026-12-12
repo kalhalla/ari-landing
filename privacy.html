@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy policy – Ari</title>
   <meta name="description" content="How Ari handles information: what a parent gives us, what Ari Tutor records about a child's maths sessions, and what we never collect.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     * {
       margin: 0;
@@ -183,7 +181,7 @@
     <p class="last-updated">Last updated: 12 December 2026</p>
 
     <p>Ari runs Ari Tutor, an AI maths tutor for children in Years 3 to 6, and a set of playable science machines that show children how things work. This page explains what information we collect when you use learnwithari.co.uk, why we collect it, and what you can ask us to do with it.</p>
-    <p><strong>The short version:</strong> we never ask for a child's name, age, school or photo, and we never record a child's voice. A parent or carer gives us an email address to join the list or open an account, and pays through Stripe. If your child uses Ari Tutor, we keep a record of the maths they did, linked to the parent's account and not to a named child. We never see full card numbers, we never sell anything we hold, and there is no advertising.</p>
+    <p><strong>The short version:</strong> we never ask for a child's name, age, school or photo, and we never listen to or record a child's voice. A parent or carer gives us an email address to join the list or open an account, and pays through Stripe. If your child uses Ari Tutor, we keep a record of the maths they did, linked to the parent's account and not to a named child. We never see full card numbers, we never sell anything we hold, and there is no advertising.</p>
 
     <h2>Who we are</h2>
     <p>Ari is run by Khalifa Saber, a sole trader based in the UK, trading as Ari. For the purposes of UK data protection law, he is the "controller" of the information described here.</p>
@@ -195,12 +193,12 @@
     <ul>
       <li>Children never open accounts. Accounts belong to a parent or carer.</li>
       <li>We never ask for a child's name, date of birth, school, photo or location.</li>
-      <li>We never use the camera or location.</li>
+      <li>We never use the camera, the microphone or location.</li>
       <li>There are no adverts, no open chat and no contact with other people.</li>
       <li>We don't build a profile of a child to sell, share or advertise to.</li>
     </ul>
-    <p><strong>On the science machines:</strong> nothing a child does (pressing buttons, aiming panels, firing photons) is sent to us or linked to who they are. The machines don't use the microphone. Their sounds are made inside your browser.</p>
-    <p><strong>On Ari Tutor:</strong> a child answers maths questions by choosing or typing a number, or by saying it aloud if a grown-up turns the microphone on. There is nowhere for a child to type a message. We keep a record of each session so that Ari can pick the right next step and you can read the report. That record is described in section 3 below. It is linked to the parent's account, so it is information about your household even though it does not name your child.</p>
+    <p><strong>On the science machines:</strong> nothing a child does (pressing buttons, aiming panels, firing photons) is sent to us or linked to who they are. Their sounds are made inside your browser.</p>
+    <p><strong>On Ari Tutor:</strong> a child answers maths questions by choosing or typing a number. There is nowhere for a child to type a message, and Ari does not listen. At the start of a session we tell your child, in a few short lines, what Ari remembers and that their grown-up can see how they got on. We keep a record of each session so that Ari can pick the right next step and you can read the report. That record is described in section 3 below. It is linked to the parent's account, so it is information about your household even though it does not name your child.</p>
     <p>Ari Tutor and science membership are bought by an adult. The email sign-up is for parents and carers aged 18 or over. If you're under 18, please ask a grown-up to sign up for you. If we learn that a child has signed up, we'll delete their email address.</p>
 
     <h2>What we collect</h2>
@@ -235,10 +233,9 @@
       <li>the result: what your child could do alone by the end</li>
       <li>technical figures we use to control costs, such as how long a reply took and how much AI or voice the session used</li>
     </ul>
-    <p>We do not store your child's name, anything your child typed other than numbers, or any audio.</p>
-    <p><em>AI hints.</em> When Ari re-words a hint, our server sends an AI model (Claude, made by Anthropic) the maths question, the number your child answered, the kind of mistake and the hint we wrote. Nothing else is sent: no name, email address, account number, device details or voice. Anthropic sends back a sentence, which our software checks before your child sees it.</p>
+    <p>We do not store your child's name or anything your child typed other than numbers. There is no audio to store.</p>
+    <p><em>AI hints.</em> When Ari re-words a hint, our server sends an AI model (Claude, made by Anthropic) the maths question, the number your child answered, the kind of mistake and the hint we wrote. Nothing else is sent: no name, email address, account number or device details. Anthropic sends back a sentence, which our software checks before your child sees it.</p>
     <p><em>Ari's voice.</em> If voice is on, the words Ari is about to say are sent to a voice model run by Cloudflare, which returns the sound. We store the sound clips so that the same sentence doesn't have to be made twice. The clips contain Ari's words only.</p>
-    <p><em>The microphone.</em> The microphone is off unless someone presses the microphone button, and it listens for one answer at a time. Speech is turned into text by <strong>your browser's own speech service</strong>, not by us. Depending on your browser, that may mean the audio is sent to the company that makes it, such as Google or Apple, under their privacy terms. We never receive, record or keep audio. We receive only the number that was heard. If you would rather not use this, leave the microphone off and type the answers.</p>
 
     <p><strong>4. Anonymous visit statistics.</strong> We use Cloudflare Web Analytics to count visits. It doesn't use cookies. It records things like the page visited, the website you came from, your country, and your type of device and browser. We only ever see totals. On the home page we also keep our own simple counts, with no cookies and nothing that identifies you: how many times the page was opened, the sample question was tried and the sign-up form was completed, and the tagged link the visit came from (for example, "instagram").</p>
 
@@ -263,8 +260,7 @@
       <li><strong>Cloudflare</strong> (based in the USA) hosts the site, forwards our email and provides the anonymous visit statistics.</li>
       <li><strong>Anthropic</strong> (based in the USA) provides the AI model that re-words hints in Ari Tutor. It receives only what is listed under "AI hints" above.</li>
       <li><strong>Cloudflare</strong> also stores the Ari Tutor database and runs the voice model that speaks Ari's words.</li>
-      <li><strong>Your browser's maker</strong> (for example Google or Apple) may process speech if the microphone is used in Ari Tutor. That is a service of your browser, under its maker's own terms, and not a provider working for us.</li>
-      <li><strong>Google Fonts</strong> supplies the typefaces on our pages. When a page loads, your browser asks Google for the fonts, which means Google receives your IP address.</li>
+      <li>The typefaces on our pages are served from our own site, so loading a page sends nothing to a font company.</li>
     </ul>
     <p>Where information goes outside the UK, we rely on the safeguards UK law requires, such as UK adequacy regulations or the standard contract clauses approved for international transfers.</p>
     <p>If we start using a separate service to send the weekly email, we'll name it here first.</p>
@@ -274,7 +270,7 @@
     <ul>
       <li>Your email address and its sign-up details: until you unsubscribe or ask us to delete them.</li>
       <li>Payment records: for as long as tax law requires us to keep business records, which is at least five years after the tax deadline for the year you paid. After that we delete them.</li>
-      <li>Your Ari Tutor account and your child's session records: for as long as you have an account. Ask us to close the account and we will delete the account and its session records within 30 days. If your subscription has ended and nobody has signed in for 12 months, we delete them without being asked.</li>
+      <li>Your Ari Tutor account and your child's session records: for as long as you have an account. You can delete the session records, or the whole account, yourself from your account page, and it happens straight away. If you ask us by email instead, we will do it within 30 days. If you delete session records but keep the account, a count of the current month's sessions stays (dates only, no answers) so the allowance still works. If your subscription has ended and nobody has signed in for 12 months, we delete them without being asked.</li>
       <li>Failed sign-in records: up to a day.</li>
       <li>Stored clips of Ari's voice: up to 30 days after they were last made. They contain no personal information.</li>
       <li>Visit statistics: kept as anonymous totals.</li>
@@ -298,6 +294,7 @@
       <li>stop using it, or limit how we use it</li>
       <li>give it to you in a format you can take elsewhere</li>
     </ul>
+    <p><strong>If you have an Ari Tutor account, you can do the main ones yourself.</strong> Sign in to <a href="/account.html">your account</a> and look under "Your data" to download a copy of everything we hold, delete your child's session records or delete the account.</p>
     <p>These rights cover your child's session records as well as your own details. You can ask on your child's behalf, and a child who is old enough to understand can ask us themselves.</p>
     <p>You can also withdraw your consent to emails at any time. Every email has an unsubscribe link. To do any of the above, email <a href="mailto:hello@learnwithari.co.uk">hello@learnwithari.co.uk</a>. We'll reply within one month.</p>
     <p>If you're unhappy with how we've handled your information, please tell us first. You also have the right to complain to the Information Commissioner's Office (ICO) at <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk/make-a-complaint</a> or on 0303 123 1113.</p>

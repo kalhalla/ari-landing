@@ -198,3 +198,68 @@ test('only trialling, active or in-retry subscriptions unlock the tutor', () => 
   for (const s of ['none', 'canceled', undefined]) assert.ok(!hasAccess({ status: s }));
   assert.ok(!hasAccess(null));
 });
+
+// ---- Your data: export and deletion, against an in-memory copy of the real schema ----
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+import * as Acc from '../worker/accounts.js';
+
+function fakeD1() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => { db.prepare(sql).run(...args); return {}; },
+  });
+  return { raw: db, prepare: (sql) => stmt(sql), batch: async (list) => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+}
+const post = (cookie, body) => new Request('https://x.test/api', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+test('a parent can download their data, delete session records and delete the account', async () => {
+  const env = { DB: fakeD1(), SIGNUPS_OPEN: '1' };
+  const res = await Acc.signup(post('', { email: 'Parent@Example.com', password: 'correct horse', adult: true }), env, false);
+  assert.equal(res.status, 200);
+  const cookie = res.headers.get('set-cookie').split(';')[0];
+  const id = env.DB.raw.prepare('SELECT id FROM accounts').get().id;
+  const thisMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+  const ins = env.DB.raw.prepare(`INSERT INTO sessions (id, family_id, day, started_at, ended_at, counted, ai, state, result) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`);
+  ins.run('s-old', id, '2025-01-06', '2025-01-06T16:00:00Z', '2025-01-06T16:15:00Z', 1, '{"a":1}', '{"mastered":true}');
+  ins.run('s-now', id, thisMonth, new Date().toISOString(), null, 1, '{"a":1}', null);
+  ins.run('s-practice', id, thisMonth, new Date().toISOString(), null, 0, '{"a":1}', null);
+  ins.run('s-other', 'someone-else', thisMonth, new Date().toISOString(), null, 1, '{"a":1}', null);
+  const turn = env.DB.raw.prepare(`INSERT INTO turns (session_id, at, phase, level, qkey, answer, correct, misconception, hint_level) VALUES (?, ?, 'practice', 2, 'frac:3/4:20', 15, 1, NULL, 1)`);
+  for (const s of ['s-old', 's-now', 's-other']) turn.run(s, new Date().toISOString());
+
+  // A copy: this account's sessions and answers, nobody else's, no password hash.
+  const copy = await Acc.exportData(new Request('https://x.test/api', { headers: { cookie } }), env);
+  const text = await copy.text(), data = JSON.parse(text);
+  assert.equal(data.account.email, 'parent@example.com');
+  assert.equal(data.sessions.length, 3);
+  assert.equal(data.sessions.flatMap((s) => s.answers).length, 2);
+  assert.ok(!/pass_hash|pass_salt|someone-else/.test(text));
+  assert.equal((await Acc.exportData(new Request('https://x.test/api'), env)).status, 401);
+
+  // Deleting records needs the password, leaves other families alone, and keeps only a bare count for this month.
+  assert.equal((await Acc.deleteRecords(post(cookie, { password: 'wrong' }), env)).status, 403);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM turns').get().n, 3);
+  assert.equal((await Acc.deleteRecords(post(cookie, { password: 'correct horse' }), env)).status, 200);
+  const left = env.DB.raw.prepare('SELECT id, state, result, ended_at FROM sessions WHERE family_id = ?').all(id);
+  assert.deepEqual(left.map((s) => s.id), ['s-now']);
+  assert.equal(left[0].state, '{}'); assert.equal(left[0].result, null); assert.ok(left[0].ended_at);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM turns').get().n, 1);
+  assert.equal(env.DB.raw.prepare(`SELECT COUNT(*) AS n FROM sessions WHERE family_id = 'someone-else'`).get().n, 1);
+
+  // Deleting the account is refused while a subscription is running, then removes everything.
+  env.DB.raw.prepare(`UPDATE accounts SET status = 'trialing'`).run();
+  assert.equal((await Acc.deleteAccount(post(cookie, { password: 'correct horse' }), env)).status, 409);
+  env.DB.raw.prepare(`UPDATE accounts SET status = 'canceled'`).run();
+  assert.equal((await Acc.deleteAccount(post(cookie, { password: 'wrong' }), env)).status, 403);
+  const gone = await Acc.deleteAccount(post(cookie, { password: 'correct horse' }), env);
+  assert.equal(gone.status, 200);
+  for (const t of ['accounts', 'logins']) assert.equal(env.DB.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM sessions WHERE family_id = ?').get(id).n, 0);
+  assert.equal(env.DB.raw.prepare(`SELECT COUNT(*) AS n FROM sessions`).get().n, 1);
+  assert.equal((await Acc.exportData(new Request('https://x.test/api', { headers: { cookie } }), env)).status, 401);
+});

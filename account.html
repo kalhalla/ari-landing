@@ -7,9 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFF8F3">
   <meta name="color-scheme" content="light">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mint: #DDF3EC; --mint-dark: #1F7566; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
@@ -103,6 +101,24 @@
       <button class="link out" type="button">Sign out</button>
     </section>
 
+    <section id="data" hidden>
+      <h2 style="font-family:'Fredoka',sans-serif;font-size:22px;margin-top:28px">Your data</h2>
+      <div class="card">
+        <p>Ari holds your email address, your subscription status and a record of the sums your child has tried. It holds no name for your child and no sound recordings. The <a href="/privacy.html">privacy policy</a> has the detail.</p>
+        <a class="btn ghost" href="/api/account/data" download="ari-tutor-data.json">Download a copy</a>
+        <details style="margin-top:16px">
+          <summary style="font-weight:800;cursor:pointer">Delete records or close the account</summary>
+          <p style="margin-top:12px"><label for="delPass">Type your password to confirm</label></p>
+          <input id="delPass" type="password" autocomplete="current-password">
+          <p style="margin-top:14px"><button class="link" id="delRecords" type="button">Delete my child's session records</button></p>
+          <p class="fine">Removes every answer and result. The parent report starts again from empty. We keep a bare count of this month's sessions so the monthly allowance still works.</p>
+          <p style="margin-top:10px"><button class="link" id="delAccount" type="button">Delete my account and everything in it</button></p>
+          <p class="fine">This cannot be undone. If you have a subscription, cancel it first with "Manage or cancel your subscription", then come back here once it has ended. Or email hello@learnwithari.co.uk and we will do both for you. Stripe keeps its own payment records, as the law requires.</p>
+          <p class="err" id="delNote" role="alert"></p>
+        </details>
+      </div>
+    </section>
+
     <footer><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></footer>
   </div>
 <script>
@@ -131,6 +147,7 @@
   var STATUS = { trialing: 'Free month', active: 'Active', past_due: 'Payment being retried' };
   function render(me) {
     [].forEach.call(document.querySelectorAll('.who'), function (e) { e.textContent = me.email || ''; });
+    $('data').hidden = !me.signedIn;
     if (!me.signedIn) { if (me.signupsOpen || KEY) setMode('signup'); else show('closed'); return; }
     if (me.access) {
       $('status').textContent = STATUS[me.status] || me.status;
@@ -157,6 +174,25 @@
     call('/api/account/' + mode, body).then(function (j) { btn.disabled = false; if (j.error) { $('authErr').textContent = ERR[j.error] || 'Something went wrong. Please try again.'; return; } $('password').value = ''; render(j); })
       .catch(function () { btn.disabled = false; $('authErr').textContent = 'No connection. Please try again.'; });
   });
+  // ---- Your data: each delete button must be pressed twice ----
+  var DEL = { bad_password: 'That password is not right.', subscription_live: 'You still have a subscription. Cancel it first, then delete the account once it has ended, or email us and we will do both.', locked: 'Please sign in again.' };
+  function wireDelete(id, path, label, done) {
+    var armed = false, btn = $(id);
+    btn.addEventListener('click', function () {
+      $('delNote').textContent = '';
+      if (!$('delPass').value) { $('delNote').textContent = 'Type your password first.'; return; }
+      if (!armed) { armed = true; btn.textContent = 'Press again to confirm. This cannot be undone.'; setTimeout(function () { armed = false; btn.textContent = label; }, 8000); return; }
+      armed = false; btn.textContent = label; btn.disabled = true;
+      call(path, { password: $('delPass').value }).then(function (j) {
+        btn.disabled = false; $('delPass').value = '';
+        if (j.error) { $('delNote').textContent = DEL[j.error] || 'Something went wrong. Please try again, or email hello@learnwithari.co.uk.'; return; }
+        done();
+      }).catch(function () { btn.disabled = false; $('delNote').textContent = 'No connection. Please try again.'; });
+    });
+  }
+  wireDelete('delRecords', '/api/account/delete-records', "Delete my child's session records", function () { $('delNote').textContent = 'Done. The session records have been deleted.'; });
+  wireDelete('delAccount', '/api/account/delete', 'Delete my account and everything in it', function () { load(); });
+
   $('swap').addEventListener('click', function () { setMode(mode === 'signup' ? 'login' : 'signup'); });
   $('toLogin2').addEventListener('click', function () { setMode('login'); });
   [].forEach.call(document.querySelectorAll('.out'), function (b) { b.addEventListener('click', function () { call('/api/account/logout', {}).then(load); }); });

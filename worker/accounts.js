@@ -87,6 +87,65 @@ export async function logout(req, env) {
   return json({ signedIn: false }, 200, { 'set-cookie': setCookie('x', 0) });
 }
 
+// ---- Your data: a copy, and deletion ----
+async function passwordOk(env, accountId, password) {
+  const row = await env.DB.prepare(`SELECT pass_hash, pass_salt FROM accounts WHERE id = ?1`).bind(accountId).first();
+  return !!row && !!password && same(await hashPassword(String(password).slice(0, 200), row.pass_salt), row.pass_hash);
+}
+
+// Everything we hold about the account and the learner's sessions, as a file the parent can keep.
+export async function exportData(req, env) {
+  const acc = await currentAccount(req, env);
+  if (!acc) return json({ error: 'locked' }, 401);
+  const full = await env.DB.prepare(`SELECT email, created_at, status, founding, period_end FROM accounts WHERE id = ?1`).bind(acc.id).first();
+  const { results: sessions } = await env.DB.prepare(`SELECT id, day, started_at, ended_at, counted, ai, result, voice_chars FROM sessions WHERE family_id = ?1 ORDER BY started_at`).bind(acc.id).all();
+  const { results: turns } = await env.DB.prepare(`SELECT t.session_id, t.at, t.phase, t.level, t.qkey, t.answer, t.correct, t.misconception, t.hint_level FROM turns t JOIN sessions s ON s.id = t.session_id WHERE s.family_id = ?1 ORDER BY t.id`).bind(acc.id).all();
+  const bySession = new Map();
+  for (const t of turns) { if (!bySession.has(t.session_id)) bySession.set(t.session_id, []); bySession.get(t.session_id).push({ at: t.at, part: t.phase, level: t.level, question: t.qkey, answer: t.answer, correct: t.correct === null ? null : !!t.correct, mistake: t.misconception, hintsShown: t.hint_level }); }
+  let parse = (x) => { try { return x ? JSON.parse(x) : null; } catch (e) { return null; } };
+  const body = {
+    about: 'A copy of what Ari holds for this account. Payment details are held by Stripe, not by Ari.',
+    exportedAt: new Date().toISOString(),
+    account: { email: full.email, opened: full.created_at, subscription: full.status, foundingFamily: !!full.founding, currentPeriodEnds: full.period_end || null },
+    sessions: sessions.map((x) => ({ day: x.day, started: x.started_at, finished: x.ended_at, tutored: !!x.counted, aiHints: !!x.ai, ariVoiceCharacters: x.voice_chars || 0, result: parse(x.result), answers: bySession.get(x.id) || [] })),
+  };
+  return new Response(JSON.stringify(body, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'attachment; filename="ari-tutor-data.json"' } });
+}
+
+// Delete the learner's session records. This month's sessions are kept as bare counts (no answers,
+// no results) so the monthly allowance still works; they go the next time records are deleted.
+export async function deleteRecords(req, env) {
+  const acc = await currentAccount(req, env);
+  if (!acc) return json({ error: 'locked' }, 401);
+  const b = await req.json().catch(() => ({}));
+  if (!(await passwordOk(env, acc.id, b.password))) return json({ error: 'bad_password' }, 403);
+  const now = new Date(), month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(now).slice(0, 7);
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM turns WHERE session_id IN (SELECT id FROM sessions WHERE family_id = ?1)`).bind(acc.id),
+    env.DB.prepare(`DELETE FROM sessions WHERE family_id = ?1 AND (day NOT LIKE ?2 OR counted = 0)`).bind(acc.id, month + '%'),
+    env.DB.prepare(`UPDATE sessions SET state = '{}', result = NULL, voice_chars = 0, voice_usd = 0, ended_at = COALESCE(ended_at, ?2) WHERE family_id = ?1`).bind(acc.id, now.toISOString()),
+  ]);
+  return json({ deleted: true });
+}
+
+// Delete the account and everything linked to it. Refused while a subscription is running,
+// because the site cannot cancel a subscription at Stripe and the parent would keep being charged.
+export async function deleteAccount(req, env) {
+  const acc = await currentAccount(req, env);
+  if (!acc) return json({ error: 'locked' }, 401);
+  const b = await req.json().catch(() => ({}));
+  if (!(await passwordOk(env, acc.id, b.password))) return json({ error: 'bad_password' }, 403);
+  if (hasAccess(acc)) return json({ error: 'subscription_live' }, 409);
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM turns WHERE session_id IN (SELECT id FROM sessions WHERE family_id = ?1)`).bind(acc.id),
+    env.DB.prepare(`DELETE FROM sessions WHERE family_id = ?1`).bind(acc.id),
+    env.DB.prepare(`DELETE FROM logins WHERE account_id = ?1`).bind(acc.id),
+    env.DB.prepare(`DELETE FROM login_fails WHERE email = ?1`).bind(acc.email),
+    env.DB.prepare(`DELETE FROM accounts WHERE id = ?1`).bind(acc.id),
+  ]);
+  return json({ deleted: true, signedIn: false }, 200, { 'set-cookie': setCookie('x', 0) });
+}
+
 export async function me(req, env) { return json(view(await currentAccount(req, env), env)); }
 
 // ---- Stripe webhook ----

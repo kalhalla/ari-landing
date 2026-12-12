@@ -7,9 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#FFF8F3">
   <meta name="color-scheme" content="light">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fonts/fonts.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root { --peach-light: #FFF8F3; --peach-mid: #FFE8D6; --peach-warm: #FFD4B8; --orange: #FF8C42; --orange-dark: #E8622C; --brown-dark: #5D4037; --brown-mid: #8D6E63; --ink: #4A3229; --mint: #DDF3EC; --mint-dark: #2E8B7A; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
@@ -50,10 +48,7 @@
     .bar small { display: block; font-size: 13.5px; color: var(--brown-mid); margin-top: 6px; text-align: center; }
     form { display: flex; gap: 8px; margin-top: 14px; align-items: stretch; }
     input[type="text"] { flex: 1; min-width: 0; font: inherit; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26px; text-align: center; color: var(--ink); background: var(--peach-light); border: 2px solid var(--ink); border-radius: 16px; padding: 8px 10px; min-height: 52px; }
-    .mic { font-size: 22px; width: 54px; border-radius: 16px; border: 2px solid var(--ink); background: #fff; cursor: pointer; }
-    .mic.live { background: #FFE1E1; border-color: #C62828; animation: pulse 1s infinite; }
     @keyframes pulse { 50% { transform: scale(1.06); } }
-    .heard { font-size: 14.5px; color: var(--brown-mid); min-height: 20px; margin-top: 8px; }
     .foot { margin-top: auto; padding-top: 22px; font-size: 13.5px; color: var(--brown-mid); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .foot a { color: var(--brown-mid); }
     .result { text-align: center; }
@@ -64,7 +59,7 @@
     .skill span { font-size: 14px; color: var(--brown-mid); }
     .skill[aria-checked="true"] { border-color: var(--orange-dark); background: var(--peach-mid); }
     [hidden] { display: none !important; }
-    @media (prefers-reduced-motion: reduce) { .msg, .mic.live { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .msg { animation: none; } }
   </style>
 </head>
 <body>
@@ -86,7 +81,12 @@
       <div class="card">
         <p><b>For the grown-up.</b> This is a test version of Ari Tutor. Ari is an AI, not a person. Each session teaches one skill. Pick today's below.</p>
         <p>A session takes about fifteen minutes. The questions and marking are done by ordinary software. The AI only words the hints.</p>
-        <p id="voiceNote">Voice is optional. If you turn on the microphone, your browser's own speech service turns speech into text, which may send audio to the browser maker. Ari does not record or keep audio.</p>
+        <p id="voiceNote">Ari can read the lesson aloud if you switch on Ari's voice. Answers are typed or tapped. Ari never listens: there is no microphone.</p>
+      </div>
+      <div class="card" id="forYou">
+        <p><b>For you.</b> Ari is a computer program, not a person.</p>
+        <p>Ari remembers the sums you try, so it knows what to help with next. It never knows your name.</p>
+        <p>Your grown-up can see how you got on. If you are stuck, or something does not feel right, tell your grown-up.</p>
       </div>
       <div id="skills" role="radiogroup" aria-label="Choose a skill"></div>
       <p class="fine" id="allow" style="font-size:14.5px"></p>
@@ -101,10 +101,8 @@
         <div id="barSlot"></div>
         <form id="form" autocomplete="off">
           <input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="Your answer" placeholder="?">
-          <button class="mic" id="micBtn" type="button" aria-label="Say your answer" hidden>🎤</button>
           <button class="btn" id="checkBtn" type="submit">Check</button>
         </form>
-        <div class="heard" id="heard" aria-live="polite"></div>
       </div>
       <div id="actions" style="margin-top:12px"></div>
     </section>
@@ -179,35 +177,6 @@
     speak(['Hello. I will read things out for you.']);
   });
 
-  // ---- voice in: say the answer; the child still presses Check ----
-  var WORDS = { zero: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
-  function heardNumber(t) {
-    var d = t.replace(/,/g, '').match(/\d+/); if (d) return d[0];
-    var total = 0, seen = false;
-    t.toLowerCase().replace(/-/g, ' ').split(/\s+/).forEach(function (w) {
-      if (w === 'hundred') { total = (total || 1) * 100; seen = true; } else if (w in WORDS) { total += WORDS[w]; seen = true; }
-    });
-    return seen ? String(total) : null;
-  }
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
-  if (SR) {
-    $('micBtn').hidden = false;
-    $('micBtn').addEventListener('click', function () {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = false; rec.maxAlternatives = 3;
-      $('micBtn').classList.add('live'); $('heard').textContent = 'Listening…';
-      stopVoice();
-      rec.onresult = function (e) {
-        var n = null; for (var i = 0; i < e.results[0].length && n === null; i++) n = heardNumber(e.results[0][i].transcript);
-        if (n !== null) { $('ans').value = n; usedVoice = true; $('heard').textContent = 'I heard ' + n + '. Press Check if that is right.'; }
-        else $('heard').textContent = "I didn't catch a number. Try again, or type it.";
-      };
-      rec.onerror = function () { $('heard').textContent = "The microphone didn't work. You can type your answer."; };
-      rec.onend = function () { $('micBtn').classList.remove('live'); rec = null; };
-      rec.start();
-    });
-  } else { $('voiceNote').textContent = "Ari can read things out loud. Speaking your answer isn't supported in this browser, so answers are typed."; }
-
   // ---- drawing ----
   function fracHTML(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(\d+)\/(\d+)/g, '<span class="frac" role="img" aria-label="$1 over $2"><i>$1</i><i>$2</i></span>'); }
   function say(lines, cls) {
@@ -241,7 +210,7 @@
       action("I'm ready to try", function () { send({ proceed: true }); });
     } else if (step.type === 'question') {
       $('qcard').hidden = false; $('qtext').innerHTML = fracHTML(step.question.text); $('barSlot').innerHTML = barHTML(step.question.bar);
-      $('ans').value = ''; $('heard').textContent = ''; speak([step.question.text]);
+      $('ans').value = ''; speak([step.question.text]);
       if (matchMedia('(pointer:fine)').matches) $('ans').focus();
       scrollDown();
     } else if (step.type === 'done') {
