@@ -74,6 +74,8 @@ export async function login(req, env) {
   const got = await hashPassword(password.slice(0, 200), row ? row.pass_salt : 'no-such-account-salt');
   if (!row || !same(got, row.pass_hash)) {
     await env.DB.prepare(`INSERT INTO login_fails (email, at) VALUES (?1, ?2)`).bind(email, new Date().toISOString()).run();
+    // The privacy policy says these are kept for no more than a day.
+    await env.DB.prepare(`DELETE FROM login_fails WHERE at < ?1`).bind(new Date(Date.now() - 86400000).toISOString()).run();
     return json({ error: 'bad_login' }, 401);
   }
   return json(view(row, env), 200, await signIn(env, row.id));

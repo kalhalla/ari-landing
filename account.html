@@ -77,7 +77,7 @@
       <div class="card">
         <p><b>Ari Tutor, £4.99 a month.</b> Your first month is free. After that it renews each month until you cancel, and you can cancel at any time.</p>
         <p>You get a tutoring session every school day, up to 20 a month, and a report after each one.</p>
-        <p class="fine">Payment is taken by Stripe. We never see your card number.</p>
+        <p class="fine">You give your card details now and nothing is charged for 30 days. Cancel in that time and you pay nothing. Payment is taken by Stripe; we never see your card number. Full details are in the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy policy</a>.</p>
         <a class="btn" id="checkout" href="#">Start free month</a>
         <p class="err" id="payNote"></p>
       </div>
@@ -98,6 +98,7 @@
         <a class="btn" href="/tutor.html">Start a session</a>
         <a class="btn ghost" href="/report.html">Parent report</a>
       </div>
+      <p class="fine" id="when" hidden></p>
       <p><a id="portal" href="#" hidden>Manage or cancel your subscription</a></p>
       <button class="link out" type="button">Sign out</button>
     </section>
@@ -134,6 +135,12 @@
     if (me.access) {
       $('status').textContent = STATUS[me.status] || me.status;
       if (me.portalUrl) { $('portal').hidden = false; $('portal').href = me.portalUrl; }
+      var end = me.periodEnd ? new Date(me.periodEnd) : null;
+      if (end && !isNaN(end) && (me.status === 'trialing' || me.status === 'active')) {
+        var on = end.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        $('when').textContent = me.status === 'trialing' ? 'Your free month ends on ' + on + '. The first £4.99 payment is taken that day, unless you have cancelled.' : 'Your next £4.99 payment is due on ' + on + ', unless you have cancelled.';
+        $('when').hidden = false;
+      }
       show('home'); if (paid) history.replaceState(null, '', location.pathname); return;
     }
     if (paid && polls < 20) { show('waiting'); polls++; setTimeout(load, 1500); return; }
